@@ -1,4 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
+import { ChangelogEntry } from "@hypertask-docs/core/changelog";
 import { Config, Effect, FileSystem, Option, Schema } from "effect";
 
 import { rawReaderTables } from "../../site/scripts/raw-reader-tables.ts";
@@ -12,13 +13,16 @@ import { readerLoreFlags } from "../../site/scripts/reader-lore-flags.ts";
 import { attachMotionDemo } from "../../site/scripts/reader-motion-flags.ts";
 import { readerPromptFlags } from "../../site/scripts/reader-prompt-flags.ts";
 import { readerSearchFlags } from "../../site/scripts/reader-search-flags.ts";
+import { readerAssetInputs } from "../../site/scripts/reader-site-inputs.ts";
 import { readerSystemsSkillsFlags } from "../../site/scripts/reader-systems-skills-flags.ts";
 import { readerTubeFlags } from "../../site/scripts/reader-tube-flags.ts";
 import { writeFileAtomically } from "../../site/scripts/write-file-atomically.ts";
+import { docsPageRoutes } from "../../site/src/docs-page-routes.ts";
 import { ReaderFlags } from "../src/client/reader/model.ts";
 import type { ReaderPageFlags } from "../src/client/reader/model.ts";
 import { contentGenerationHeader } from "../src/content-generation-header.ts";
 import {
+  docsPublishHost,
   docsRedirectsFile,
   docsSitemapIndexPath,
   docsSitemapIndexXml,
@@ -285,18 +289,48 @@ export const finalizeReader = Effect.fn("reader.finalize")(
       docsRedirectsFile(addresses, siteBasePath)
     );
 
-    const origin = pages[0]?.origin;
+    const origin = `https://${docsPublishHost}`;
 
-    if (origin !== undefined) {
-      yield* fs.writeFileString(
-        `${clientDirectory}${addSiteBasePath(siteBasePath, docsSitemapIndexPath)}`,
-        docsSitemapIndexXml(origin, siteBasePath)
+    const { directory, manifest } = yield* readerAssetInputs;
+
+    const changelog = yield* fs
+      .readFileString(`${directory}/_content/changelog.json`)
+      .pipe(
+        Effect.flatMap(
+          Schema.decodeEffect(
+            Schema.fromJsonString(
+              Schema.Struct({
+                data: Schema.Struct({
+                  entries: Schema.Array(ChangelogEntry),
+                  version: Schema.Literal(1),
+                }),
+                generation: Schema.Literal(manifest.generation),
+              })
+            )
+          )
+        )
       );
-      yield* fs.writeFileString(
-        `${clientDirectory}${addSiteBasePath(siteBasePath, docsSitemapPath)}`,
-        docsSitemapXml(origin, addresses, siteBasePath)
-      );
-    }
+
+    const sitemapAddresses = [
+      ...docsPageRoutes,
+      ...changelog.data.entries.map((entry) => `/changelog/${entry.id}`),
+    ];
+
+    yield* fs.writeFileString(
+      `${clientDirectory}${docsSitemapIndexPath}`,
+      docsSitemapIndexXml(origin, siteBasePath)
+    );
+    yield* fs.writeFileString(
+      `${clientDirectory}${docsSitemapPath}`,
+      docsSitemapXml(origin, sitemapAddresses, siteBasePath)
+    );
+
+    const sitemapHeaders = [docsSitemapIndexPath, docsSitemapPath]
+      .map(
+        (path) =>
+          `${addSiteBasePath(siteBasePath, path)}\n  Content-Type: application/xml\n`
+      )
+      .join("");
 
     if (Option.isSome(commit)) {
       if (
@@ -315,7 +349,7 @@ export const finalizeReader = Effect.fn("reader.finalize")(
 
       return yield* fs.writeFileString(
         headerPath,
-        `/*\n  X-Robots-Tag: ${siteRobotsTag(siteBasePath)}\n  X-Preview-Commit: ${commit.value}\n${generationHeader}${readerRouteHeaders(pages, false, siteBasePath)}`
+        `/*\n  X-Robots-Tag: ${siteRobotsTag(siteBasePath)}\n  X-Preview-Commit: ${commit.value}\n${generationHeader}${readerRouteHeaders(pages, false, siteBasePath)}${sitemapHeaders}`
       );
     }
 
@@ -323,7 +357,7 @@ export const finalizeReader = Effect.fn("reader.finalize")(
 
     return yield* fs.writeFileString(
       headerPath,
-      `/*\n${siteRobotsHeader}${generationHeader}${routeHeaders}`
+      `/*\n${siteRobotsHeader}${generationHeader}${routeHeaders}${sitemapHeaders}`
     );
   },
   Effect.provide(NodeServices.layer)
