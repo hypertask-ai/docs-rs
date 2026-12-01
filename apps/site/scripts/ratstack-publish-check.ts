@@ -323,7 +323,15 @@ const recordOldSite = Effect.fn("ratstackPublishCheck.record")(
   }
 );
 
-const expectPage = (
+const contentTypeOf = (
+  headers: Readonly<Record<string, string | undefined>>
+): string => (headers["content-type"] ?? "").toLowerCase();
+
+const isHtmlResponse = (
+  headers: Readonly<Record<string, string | undefined>>
+): boolean => contentTypeOf(headers).startsWith("text/html");
+
+export const expectPage = (
   url: string,
   response: {
     readonly body: string;
@@ -346,11 +354,15 @@ const expectPage = (
       });
     }
 
+    if (!isHtmlResponse(response.headers)) {
+      return response;
+    }
+
     const meta = robotsMetaOf(response.body);
 
     if (!meta.includes("noindex")) {
       return yield* new RatstackPublishCheckError({
-        reason: `${url} has no robots meta tag with noindex. Fix: set SITE_BASE_PATH when building the site, which owns both the page robots meta tag and the header.`,
+        reason: `${url} answers HTML without a robots meta tag with noindex. Fix: set SITE_BASE_PATH when building the site, which owns both the page robots meta tag and the header.`,
       });
     }
 
