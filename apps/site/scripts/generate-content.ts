@@ -3981,6 +3981,8 @@ Follow [ports and adapters](/lore/hexagonal-architecture) for provider boundarie
         llmsLoreLinks,
         loreIndexMarkdown: `${loreIndexMarkdown}${pageFooterMarkdown("/lore")}`,
         pageRoutes: [
+          ...changelogSources.map((page) => page.routePath),
+          changelogIndex.routePath,
           ...resources.map((resource) => resource.routePath),
           "/",
           "/lore",

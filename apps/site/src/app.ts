@@ -332,6 +332,7 @@ const assetRoutes = (
         if (
           (request.method !== "GET" && request.method !== "HEAD") ||
           machinePath(path) ||
+          path === "/changelog.md" ||
           path === "/tokenmaxx"
         ) {
           return yield* httpEffect;

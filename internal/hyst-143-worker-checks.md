@@ -1,5 +1,38 @@
 # HYST-143 worker check repair
 
+## Asset and metadata follow-up
+
+Job `143043687867` at `34a1505` fails two site tests, the emitted Markdown parity check and production prompt origin check. Its full log also records a web `reader-error-pages.test.ts` metadata failure before Turbo stops the run.
+
+The fresh clone installs dependencies but its prepare script fails because Lefthook conflicts with the server's global `core.hooksPath`. The focused command then stops at pnpm dependency verification. This setup fault is reported here for the orchestrator before retrying the frozen install without lifecycle scripts. No shared Git configuration is changed.
+
+The focused tests cannot collect because workspace exports point to absent compiled files. Startup checking cannot bundle absent generated content, and `pnpm git-snapshot` cannot resolve the core package's absent `dist/index.js`. These are setup faults, not passing checks. Before working around them, record that only an ignored local source resolver and ignored source links will be used for the permitted snapshot and focused test commands. No package manifest, version pin or shared setting changes.
+
+The source-resolved snapshot reaches preflight and reports missing pinned Rat Stack Git objects despite full docs-repository history. Fetching the upstream history and the two detached pins is the same read-only setup repair documented below; no content pins change.
+
+The authoritative shape is the generator's changelog page array and index object. It writes the generation-addressed catalog's `pageRoutes` and the emitted asset manifest. Both copies must contain the changelog routes. The existing `/changelog.md` feed must retain its dedicated handler rather than become the index page's alias. The existing prompt registry owns learn text and already defines the origin token; reader preparation substitutes it. The error metadata property must compare both renderers at the prepared template's origin.
+
+### Causes and proof
+
+The first emitted page is `/changelog/2026-11-10-bulk-archive-clears-the-column-at-once-htpr-8928`. The manifest includes 639 changelog pages, but the catalog contains neither the entries nor the index. Register the generator's existing changelog objects in that catalog. Preserve the dedicated Markdown feed, and check its bytes through the Worker in the existing asset test. The search module deferral does not own this route list.
+
+The learn prompt hardcodes `https://ratstack.sh/mcp` and its learn skill address. Replace both with the registry's existing `__RATSTACK_ORIGIN__` token. The production payload assertion now passes without changing its expected docs address. The metadata comparison in the web error test used `ratstack.sh` for one renderer and the prepared docs origin for the other. Read the same origin from its template for both renderers and the canonical assertion.
+
+After those repairs, the header property reaches the production sitemap completeness check and fails because its old two-page fixture omits the other required pages. Keep that production check unchanged. Supply all required sitemap routes in the fixture, check the original prepared payloads once, and retain the home page plus a generated sample for metadata checks on every transition. Reuse one scoped fixture directory and give the header-only route placeholders empty body data and a shared icon. The property still runs 100 cases and compares both complete header files and sampled canonical and robots metadata after preview and production finalization.
+
+The full-body fixture exceeded the existing 30-second test limit. After minimizing fixture bodies, the 30-second setup hook also timed out. Give this fixture a 60-second setup allowance and this 100-case disk-backed property a 300-second allowance. No shared Vitest configuration changes. The final focused command passes in 249.47 seconds, including preparation and the other 25 tests. An earlier successful run took 180.14 seconds.
+
+### Final local receipts
+
+- `pnpm --filter @hypertask-docs/site exec vitest run test/emit-assets.test.ts test/reader-asset-headers.test.ts test/worker.test.ts` reports `3 passed (3)` and `26 passed (26)` after the final code changes. Ignored workspace source links supply missing compiled exports. No compiler runs.
+- `pnpm --filter @hypertask-docs/site startup:check` passes all four unchanged ceilings. Mischief static startup is 1,109,760 bytes, LearnFeedbackAuth is 618,626, Workshop is 731,850 and TurboCache is 475,734. This uses the same ignored source links; GitHub remains the verdict on compiled workspace output.
+- Changed-file Oxfmt, changed-file Oxlint and `git diff --check` pass.
+- `pnpm git-snapshot` succeeds with the ignored source resolver after fetching the missing pinned Git objects. It is rerun after the repair commit; any changed snapshot is committed separately as the last commit.
+- The web error-page test is fixed from the failed GitHub log but not run locally because this unit permits only the three site test files. The full suite, build, typecheck and browser verifier remain on GitHub. No dev server, deploy, Cloudflare, Alchemy CLI or wrangler command runs.
+- Modern Web Guidance search `HTML document metadata` returns guide `html`, which was retrieved and read. No production HTML, styles or client-side JavaScript changes in this follow-up. The fixture reuses the existing semantic `main` placeholder.
+
+The rules that changed this repair are `find-the-cause-first` (repair the emitted/catalog mismatch, not search loading), `tests-detect-broken-behavior` (retain sitemap completeness and feed-byte checks) and `check-the-actual-artifact` (distinguish source-linked local proof from GitHub checks and the unrun web test).
+
 The goal is to rebuild the three Hypertask sites on Rat Stack without changing their look, words or addresses. This follow-up repairs the failing checks on docs PR 32.
 
 ## Evidence
