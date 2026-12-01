@@ -32,7 +32,23 @@ Alchemy's pinned `Workers/Assets.ts` adds Vite's base path to uploaded asset key
 
 The build now writes both XML files at the asset directory root. Only the URLs inside them carry the base path. Alchemy owns the upload prefix. Explicit `_headers` rules preserve the live XML content type.
 
-The sitemap entries come from `docsPageRoutes` and `readChangelog`, including its legacy entry handling. These existing sources own the docs addresses and changelog ids. The sitemap must not depend on the partial reader slice or include Rat Stack starter pages. Its origin comes from `docsPublishHost`, not the starter reader origin.
+The sitemap entries come from `docsPageRoutes` and the generated changelog JSON. Content generation calls `readChangelog`, including its legacy entry handling, and writes that JSON with a generation envelope. These existing sources own the docs addresses and changelog ids. The sitemap must not depend on the partial reader slice or include Rat Stack starter pages. Its origin comes from `docsPublishHost`, not the starter reader origin.
+
+## Checks timeout follow-up
+
+The full log for job `142816631716` in run `46696162781` reports one failure in `@hypertask-docs/site#test`: `reader-asset-headers.test.ts` exceeded its 30,000 ms timeout. The run finished with 104 test files passing and one failing. The earlier assertion mismatch was fixed at `29bb443f3fd1bd45ffcc2c09829aa67af505f4ca`; this failure is a timeout, not lint or typechecking.
+
+Read the log with `gh api repos/hypertask-ai/docs-rs/actions/jobs/142816631716/logs`.
+
+The property runs 100 generated preview-to-production transitions. Each transition calls `finalizeReader` twice. The sitemap change put `readChangelog` in that path, so the property can reread and parse the full source tree 200 times. The source loop reads and parses each changelog file and processes the legacy announcements on every call. That work already ran during content generation.
+
+Reader finalization now reads `assets/<generation>/_content/changelog.json` through `readerAssetInputs`, as the reader already does for its other generated inputs. The envelope has `generation` and `data`, whose fields are `entries` and `version`. The content generator is its only writer; the source files remain authoritative. Decoding checks the entry schema, version and manifest generation before using the ids. This removes repeated source traversal and YAML parsing without a process-wide cache, a larger timeout, fewer property runs or weaker assertions.
+
+The existing production bundle test still compares the emitted sitemap with every captured live address. The existing header property still exercises 100 transitions. Local reproduction, timing and post-fix test results are unavailable because this worker may not run tests or builds. GitHub must confirm whether removing the repeated parsing resolves the timeout.
+
+Fault report for the orchestrator's Hypertask Rat Stack board: job `142816631716` exceeded the existing header property's timeout after sitemap finalization added repeated changelog source parsing. Reported before the fix; the worker has no board login. The change reuses the build's generated changelog rather than weakening the gate.
+
+Tooling fault for the orchestrator: `gh pr edit 29 -R hypertask-ai/docs-rs --body-file .git/pr-body.md` failed because this client queries the retired GraphQL field `repository.pullRequest.projectCards`. Reported before using `gh api --method PATCH repos/hypertask-ai/docs-rs/pulls/29 -F body=@.git/pr-body.md` instead.
 
 ## Verification recipe and limits
 

@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
+import { ChangelogEntry } from "@hypertask-docs/core/changelog";
 import { Config, Effect, FileSystem, Option, Schema } from "effect";
 
-import { readChangelog } from "../../site/scripts/changelog-content.ts";
 import { rawReaderTables } from "../../site/scripts/raw-reader-tables.ts";
 import { readerBodyFlags } from "../../site/scripts/reader-body-flags.ts";
 import { readerCafeFlags } from "../../site/scripts/reader-cafe-flags.ts";
@@ -13,6 +13,7 @@ import { readerLoreFlags } from "../../site/scripts/reader-lore-flags.ts";
 import { attachMotionDemo } from "../../site/scripts/reader-motion-flags.ts";
 import { readerPromptFlags } from "../../site/scripts/reader-prompt-flags.ts";
 import { readerSearchFlags } from "../../site/scripts/reader-search-flags.ts";
+import { readerAssetInputs } from "../../site/scripts/reader-site-inputs.ts";
 import { readerSystemsSkillsFlags } from "../../site/scripts/reader-systems-skills-flags.ts";
 import { readerTubeFlags } from "../../site/scripts/reader-tube-flags.ts";
 import { writeFileAtomically } from "../../site/scripts/write-file-atomically.ts";
@@ -290,13 +291,29 @@ export const finalizeReader = Effect.fn("reader.finalize")(
 
     const origin = `https://${docsPublishHost}`;
 
-    const changelog = yield* readChangelog(
-      new URL("../../../", import.meta.url).pathname
-    );
+    const { directory, manifest } = yield* readerAssetInputs;
+
+    const changelog = yield* fs
+      .readFileString(`${directory}/_content/changelog.json`)
+      .pipe(
+        Effect.flatMap(
+          Schema.decodeEffect(
+            Schema.fromJsonString(
+              Schema.Struct({
+                data: Schema.Struct({
+                  entries: Schema.Array(ChangelogEntry),
+                  version: Schema.Literal(1),
+                }),
+                generation: Schema.Literal(manifest.generation),
+              })
+            )
+          )
+        )
+      );
 
     const sitemapAddresses = [
       ...docsPageRoutes,
-      ...changelog.map((entry) => `/changelog/${entry.id}`),
+      ...changelog.data.entries.map((entry) => `/changelog/${entry.id}`),
     ];
 
     yield* fs.writeFileString(
