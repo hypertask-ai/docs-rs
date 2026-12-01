@@ -225,7 +225,7 @@ it("keeps a custom callout title and default Note", () => {
   expect(readerText(converted.body)).toContain("Keep the timer shortcuts.");
 });
 
-it("flattens tabs, steps and cards without losing any panel or link", () => {
+it("keeps tabs, steps and cards for the reader without losing any panel", () => {
   const converted = convertDocsPage(`<Tabs>
 <TabItem label="CLI">
 <Steps>
@@ -238,14 +238,13 @@ Keep the other panel too.
 </TabItem>
 </Tabs>
 <CardGrid>
-  <Card title="Keyboard Shortcuts" href="/features/keyboard-shortcuts/">
-    Use keyboard workflows to surf tasks and filter by skill.
+  <Card title="Keyboard Shortcuts">
+    [Use keyboard workflows](/features/keyboard-shortcuts/) to surf tasks and filter by skill.
   </Card>
 </CardGrid>`);
 
-  expect(converted.body).not.toMatch(
-    /<\/?(?:Tabs|TabItem|Steps|Card|CardGrid)\b/u
-  );
+  expect(converted.body).toContain("<Tabs>");
+  expect(converted.body).toContain("<CardGrid>");
 
   const text = readerText(converted.body);
 
@@ -263,6 +262,9 @@ Keep the other panel too.
 
   expect(readerHtml(converted.body)).toContain(
     'href="/features/keyboard-shortcuts/"'
+  );
+  expect(renderSvxMarkdown(converted.body, "agent")).toContain(
+    "[Use keyboard workflows](/features/keyboard-shortcuts/)"
   );
   expect(readerHtml(converted.body)).toContain("<ol>");
   expect(readerHtml(converted.body)).not.toContain("<pre");
@@ -348,7 +350,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components'; import { Tabs, T
   );
 
   expect(converted).not.toContain("import ");
-  expect(converted).not.toContain("<Card");
+  expect(converted).toContain("<Card");
   expect(readerText(converted)).toContain("Other AI Features");
   expect(readerText(converted)).toContain("Keep the card text.");
   expect(docsPageSourceText("README.md", source)).toBe(source);

@@ -117,7 +117,7 @@ export const checkDocsContent = (source: string): readonly string[] => {
 };
 
 const DocsFrontmatter = Schema.Struct({
-  description: Schema.optional(Schema.String),
+  description: Schema.optional(Schema.NullOr(Schema.String)),
   title: Schema.optional(Schema.String),
 });
 
@@ -277,34 +277,13 @@ const componentMarkdown = (body: string) =>
       }
     )
     .replaceAll(/\{(?:" "|' ')\}/gu, " ")
-    .replaceAll(/<\/?(?:Tabs|Steps|CardGrid)\b[^>]*>/gu, "\n\n")
     .replaceAll(
-      /<(?:TabItem|Card)\b(?<attributes>[^>]*)>/gu,
-      (_match, attributes: string) => {
-        const title =
-          /\b(?:label|title)=(?<quote>["'])(?<value>.*?)\k<quote>/u.exec(
-            attributes
-          )?.groups?.value;
-
-        const href = /\bhref=(?<quote>["'])(?<value>.*?)\k<quote>/u.exec(
-          attributes
-        )?.groups?.value;
-
-        if (title === undefined) {
-          return "\n\n";
-        }
-
-        return `\n\n### ${href === undefined ? title : `[${title}](${href})`}\n\n`;
-      }
-    )
-    .replaceAll(/<\/(?:TabItem|Card)>/gu, "\n\n")
-    .replaceAll(
-      /(?<tag><\/?(?:Aside|aside|div|ul|ol|li|dl|dt|dd)\b[^>]*>)/gu,
+      /(?<tag><\/?(?:Aside|Tabs|TabItem|Steps|CardGrid|Card|LinkCard|aside|div|ul|ol|li|dl|dt|dd)\b[^>]*>)/gu,
       "\n\n$<tag>\n\n"
     );
 
 const tidy = (body: string) =>
-  body.replaceAll(/[ \t]+$/gmu, "").replaceAll(/\n{3,}/gu, "\n\n");
+  body.replaceAll(/[ \t]+(?=\n)/gu, "").replaceAll(/\n{3,}/gu, "\n\n");
 
 const frontmatterPattern =
   /^---[ \t]*\r?\n(?<frontmatter>[\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/u;
@@ -348,7 +327,7 @@ export const convertDocsPage = (
   const title = parsed.title ?? routePath;
 
   const frontmatter =
-    parsed.description === undefined
+    parsed.description === undefined || parsed.description === null
       ? stringifyYaml({ title })
       : stringifyYaml({ description: parsed.description, title });
 

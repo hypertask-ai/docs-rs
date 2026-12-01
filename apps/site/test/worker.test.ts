@@ -20,6 +20,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import { parseContentMarkdown } from "../scripts/svx-ast.js";
 import { mischiefRoutes } from "../src/app.js";
 import type { StaticResponseCache } from "../src/app.js";
+import { isDocsPageRoute } from "../src/docs-page-routes.js";
 import { rateLimitsFrom } from "../src/rate-limits.js";
 import type {
   NativeRateLimitBinding,
@@ -522,7 +523,7 @@ it.effect(
           /<meta property="og:image" content="https:\/\/ratstack\.sh\/og\/[\w./-]+\.png\?v=[0-9a-f]+"/u
         );
         expect(html).toContain(
-          '<meta property="og:site_name" content="ratstack.sh"'
+          '<meta property="og:site_name" content="Hypertask Docs"'
         );
         expect(html).toContain(
           '<meta name="twitter:card" content="summary_large_image"'
@@ -1217,6 +1218,23 @@ it.effect("serves every public GET route and exact skill discovery bytes", () =>
         );
 
         expect(response.status, path).toBe(200);
+
+        if (isDocsPageRoute(path)) {
+          const alias = path === "/" ? "/index.md" : `${path}.md`;
+
+          const markdown = yield* Effect.promise(
+            handler.bind(undefined, new Request(`http://localhost${alias}`))
+          );
+
+          expect(markdown.status, alias).toBe(200);
+          expect(markdown.headers.get("content-type"), alias).toContain(
+            "text/markdown"
+          );
+          expect(
+            yield* Effect.promise(markdown.text.bind(markdown)),
+            alias
+          ).toBe(yield* Effect.promise(response.text.bind(response)));
+        }
       }
 
       for (const skill of skills) {

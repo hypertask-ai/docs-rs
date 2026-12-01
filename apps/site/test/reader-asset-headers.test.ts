@@ -94,7 +94,7 @@ const assertMetadata = Effect.fn("assertReaderAssetMetadata")(
 
 const assertProductionPayloads = (pages: readonly ReaderPageFlags[]) => {
   for (const page of pages) {
-    expect(page.origin).toBe("https://ratstack.sh");
+    expect(page.origin).toBe("https://docs.hypertask.ai");
 
     const payloads = [
       ...page.copyPrompts.map((prompt) => prompt.text),
@@ -112,7 +112,7 @@ const assertProductionPayloads = (pages: readonly ReaderPageFlags[]) => {
   expect(learn?.copyPrompts.some((prompt) => prompt.id === "learn")).toBe(true);
   expect(
     learn?.copyPrompts.find((prompt) => prompt.id === "learn")?.text
-  ).toContain("https://ratstack.sh/mcp");
+  ).toContain("https://docs.hypertask.ai/mcp");
 };
 
 it.layer(PreparedReaderPages.layer)((test) => {

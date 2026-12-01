@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
+import { docsPageRoutes } from "./docs-page-routes.js";
 import { docsContentType } from "./docs-response-headers.js";
 import { acceptsHtml } from "./negotiation.js";
 import { readerContentSecurityPolicy, secureResponse } from "./security.js";
@@ -13,7 +14,8 @@ export const readerWebsiteAssetPrefixes: readonly string[] = [
 ];
 
 export const readerWebsiteRoutes: readonly string[] = [
-  "/",
+  ...docsPageRoutes,
+  "/changelog/*",
   "/assets/*",
   "/avatars/*",
   "/all-stars",

@@ -3,6 +3,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 
+import { readChangelog } from "../scripts/changelog-content.ts";
 import { ContentAssetManifest, emitAssets } from "../scripts/emit-assets.ts";
 import { buildWorkshop } from "../scripts/tokenmaxx-workshop.ts";
 import { mischiefRoutes } from "../src/app.js";
@@ -45,8 +46,14 @@ it.effect(
         path.resolve(import.meta.dirname, "../../..")
       );
 
+      const changelog = yield* readChangelog(
+        path.resolve(import.meta.dirname, "../../..")
+      );
+
       expect(manifest.pages.map((page) => page.route).toSorted()).toEqual(
         [
+          "/changelog",
+          ...changelog.map((entry) => `/changelog/${entry.id}`),
           "/lore",
           "/prompts",
           "/news",
