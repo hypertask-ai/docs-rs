@@ -362,9 +362,21 @@ Keep the note.
 
 <Aside type="note">
 <ul>
-<li><strong>machines</strong> are stored in _agent_machines_.</li>
-<li>Use <code>task</code> explicitly.</li>
+    <li>
+      <strong>machines</strong> are stored in _agent_machines_.
+    </li>
+    <li>
+      Use <code>task</code> explicitly.
+    </li>
 </ul>
+<dl>
+    <dt>
+      <kbd>W</kbd> on a task
+    </dt>
+    <dd>
+      Starts or stops its timer.
+    </dd>
+</dl>
 </Aside>`);
 
   const text = readerText(converted.body);
@@ -374,6 +386,9 @@ Keep the note.
   );
   expect(text).toContain("machines are stored in agent_machines.");
   expect(text).toContain("Use task explicitly.");
+  expect(text).toContain("W on a task");
+  expect(text).toContain("Starts or stops its timer.");
+  expect(readerHtml(converted.body)).not.toContain("<pre");
   expect(text).not.toContain("**");
   expect(text).not.toContain("_agent_machines_");
 });

@@ -257,8 +257,14 @@ const mdxComments = (body: string) =>
 const componentMarkdown = (body: string) =>
   body
     .replaceAll(
-      /(?<opening><Card\b[^>]*>\n)(?<children>[\s\S]*?)(?<closing><\/Card>)/gu,
-      (_match, opening: string, children: string, closing: string) => {
+      /(?<opening><(?<name>Card|li|dt|dd)\b[^>]*>\n)(?<children>[\s\S]*?)(?<closing><\/\k<name>>)/gu,
+      (
+        _match,
+        opening: string,
+        _name: string,
+        children: string,
+        closing: string
+      ) => {
         const lines = children.split("\n");
 
         const indents = lines
@@ -275,12 +281,14 @@ const componentMarkdown = (body: string) =>
     .replaceAll(
       /<(?:TabItem|Card)\b(?<attributes>[^>]*)>/gu,
       (_match, attributes: string) => {
-        const title = /\b(?:label|title)=["'](?<value>.*?)["']/u.exec(
+        const title =
+          /\b(?:label|title)=(?<quote>["'])(?<value>.*?)\k<quote>/u.exec(
+            attributes
+          )?.groups?.value;
+
+        const href = /\bhref=(?<quote>["'])(?<value>.*?)\k<quote>/u.exec(
           attributes
         )?.groups?.value;
-
-        const href = /\bhref=["'](?<value>.*?)["']/u.exec(attributes)?.groups
-          ?.value;
 
         if (title === undefined) {
           return "\n\n";
