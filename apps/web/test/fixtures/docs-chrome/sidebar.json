@@ -1,0 +1,213 @@
+[
+  {
+    "label": "Getting started",
+    "items": [
+      {
+        "href": "/",
+        "label": "Overview"
+      },
+      {
+        "href": "/getting-started/introduction/",
+        "label": "What is Hypertask?"
+      },
+      {
+        "href": "/getting-started/quickstart/",
+        "label": "Quickstart"
+      },
+      {
+        "href": "/getting-started/switching/",
+        "label": "Switching from Trello, Jira, or Asana"
+      },
+      {
+        "href": "/getting-started/concepts/",
+        "label": "Core concepts"
+      },
+      {
+        "href": "/getting-started/settings-profile/",
+        "label": "Profile & Settings"
+      },
+      {
+        "href": "/getting-started/security-and-privacy/",
+        "label": "Security and privacy"
+      },
+      {
+        "href": "/getting-started/troubleshooting-login/",
+        "label": "Troubleshooting Login"
+      },
+      {
+        "href": "/getting-started/apps/",
+        "label": "Mobile and desktop apps"
+      },
+      {
+        "href": "/getting-started/contact-support/",
+        "label": "Get help"
+      }
+    ]
+  },
+  {
+    "label": "Explore the platform",
+    "items": [
+      {
+        "href": "/features/ai-features/",
+        "label": "AI features"
+      },
+      {
+        "href": "/features/ai-chat-capabilities/",
+        "label": "What AI chat can do"
+      },
+      {
+        "href": "/features/boards/",
+        "label": "Boards & sections"
+      },
+      {
+        "href": "/features/search-screen/",
+        "label": "Search Screen"
+      },
+      {
+        "href": "/features/tasks/",
+        "label": "Tasks"
+      },
+      {
+        "href": "/features/scheduling/",
+        "label": "Scheduling"
+      },
+      {
+        "href": "/features/inbox/",
+        "label": "Inbox & notifications"
+      },
+      {
+        "href": "/features/collaboration/",
+        "label": "Collaboration"
+      },
+      {
+        "href": "/features/calendar/",
+        "label": "Calendar"
+      },
+      {
+        "href": "/features/table-view/",
+        "label": "Table View"
+      },
+      {
+        "href": "/features/custom-fields/",
+        "label": "Custom Fields"
+      },
+      {
+        "href": "/features/time-tracking/",
+        "label": "Time Tracking"
+      },
+      {
+        "href": "/features/appearance/",
+        "label": "Appearance & AI Models"
+      },
+      {
+        "href": "/features/keyboard-shortcuts/",
+        "label": "Keyboard Shortcuts"
+      },
+      {
+        "href": "/features/pages/",
+        "label": "Pages"
+      },
+      {
+        "href": "/features/skills/",
+        "label": "Skills"
+      },
+      {
+        "href": "/features/favorites/",
+        "label": "Favorites"
+      },
+      {
+        "href": "/features/byok/",
+        "label": "Bring Your Own Key (BYOK)"
+      },
+      {
+        "href": "/features/board-settings/",
+        "label": "Board Settings"
+      },
+      {
+        "href": "/features/chat-board-filter/",
+        "label": "AI Chat Board Filter"
+      },
+      {
+        "href": "/features/superhuman-snippets/",
+        "label": "Superhuman-Style Snippets"
+      },
+      {
+        "href": "/features/integrations/",
+        "label": "Integrations"
+      },
+      {
+        "href": "/features/slack/",
+        "label": "Slack"
+      },
+      {
+        "href": "/features/agents/",
+        "label": "AI Agents"
+      },
+      {
+        "href": "/features/agent-chat/",
+        "label": "Agent Chat"
+      },
+      {
+        "href": "/features/images/",
+        "label": "Images and Attachments"
+      }
+    ]
+  },
+  {
+    "label": "Reference",
+    "items": [
+      {
+        "href": "/cli/reference/",
+        "label": "CLI reference"
+      },
+      {
+        "href": "/cli/commands/",
+        "label": "CLI Commands"
+      },
+      {
+        "href": "/cli/tasks-assign/",
+        "label": "CLI Task Assignment"
+      },
+      {
+        "href": "/mcp/overview/",
+        "label": "MCP integration"
+      },
+      {
+        "href": "/mcp/troubleshooting/",
+        "label": "MCP troubleshooting"
+      },
+      {
+        "href": "/mcp/workflows/",
+        "label": "Agent Workflows"
+      },
+      {
+        "href": "/mcp/scheduling/",
+        "label": "Scheduling Agents"
+      },
+      {
+        "href": "/mcp/agents/",
+        "label": "Creating Agents"
+      },
+      {
+        "href": "/mcp/agent-webhooks/",
+        "label": "Agent webhooks"
+      },
+      {
+        "href": "/api/rest-api/",
+        "label": "REST API"
+      },
+      {
+        "href": "/api/tools-reference/",
+        "label": "MCP tools reference"
+      },
+      {
+        "href": "/connect-an-agent/",
+        "label": "Connect a new agent"
+      },
+      {
+        "href": "/changelog/",
+        "label": "Changelog"
+      }
+    ]
+  }
+]
