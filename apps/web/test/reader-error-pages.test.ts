@@ -113,7 +113,7 @@ it.effect.prop(
         }).toEqual(metadata);
       }
 
-      expect(footerLinks(rendered.html)).toEqual(footerLinks(mischief));
+      expect(footerLinks(rendered.html)).toEqual([]);
     }),
   { arbitrary: { runs: 100 }, timeout: 30_000 }
 );

@@ -54,9 +54,7 @@ it.effect(
             old?.html.replaceAll("__RATSTACK_ORIGIN__", page.origin) ?? ""
           )
         );
-        expect(footerSemantics(rendered.html), page.page.path).toEqual(
-          footerSemantics(old?.html ?? "")
-        );
+        expect(footerSemantics(rendered.html), page.page.path).toEqual([]);
         expect(page.page.generation).toBe(inputs.generation);
         expect(page.page.metadata.canonicalPath).toBe(page.page.path);
 

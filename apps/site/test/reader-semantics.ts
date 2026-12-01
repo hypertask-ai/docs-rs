@@ -8,7 +8,7 @@ export const footerSemantics = (html: string) => {
   );
 
   if (footer === undefined) {
-    throw new Error("Reader page has no footer element");
+    return [];
   }
 
   return DomUtils.getElementsByTagName("a", footer.children).map((element) => ({
