@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 import type { BrowserContext, Page } from "playwright";
 import { PNG } from "pngjs";
 
+import { docsParityUrl } from "./docs-parity-url.ts";
+
 interface Capture {
   readonly buffer: Buffer;
   readonly imagePath: string;
@@ -316,7 +318,7 @@ const runJob = async (
   const oldUrl = new URL(job.pagePath, oldBase).href;
 
   const newUrl =
-    newBase.length > 0 ? new URL(job.pagePath, newBase).href : null;
+    newBase.length > 0 ? docsParityUrl(newBase, job.pagePath) : null;
 
   const page = await browserContext.newPage();
 
