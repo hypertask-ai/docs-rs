@@ -1,3 +1,4 @@
+import { Tabs } from "@foldkit/ui";
 import { DocsSearchOutput } from "@hypertask-docs/core/contracts";
 import { Array, Option, Record, Schema } from "effect";
 import { defineTaggedUnion } from "foldkit/schema";
@@ -89,6 +90,11 @@ export const MobileNav = Schema.Struct({ open: Schema.Boolean });
 
 export const MobileToc = Schema.Struct({ open: Schema.Boolean });
 
+export const DocsTabState = Schema.Struct({
+  interaction: Tabs.Model,
+  selected: Schema.String,
+});
+
 export const Model = Schema.Struct({
   ...ReaderFlags.fields,
   clipboardAccess: ClipboardAccess,
@@ -96,6 +102,7 @@ export const Model = Schema.Struct({
   docsSearch: DocsSearchState,
   docsSearchQuery: Schema.String,
   docsSearchSelected: Schema.Finite,
+  docsTabStates: Schema.Record(Schema.String, DocsTabState),
   mobileNav: MobileNav,
   mobileToc: MobileToc,
   readingAnchorId: Schema.OptionFromOptional(Schema.String),
@@ -110,10 +117,20 @@ export const initialModel = (flags: ReaderPageFlags): ReaderModel => ({
   docsSearch: DocsSearchState.Idle(),
   docsSearchQuery: "",
   docsSearchSelected: 0,
+  docsTabStates: {},
   mobileNav: { open: false },
   mobileToc: { open: false },
   readingAnchorId: Option.none(),
 });
+
+export const docsTabState = (
+  model: Pick<ReaderModel, "docsTabStates">,
+  id: string
+): typeof DocsTabState.Type =>
+  model.docsTabStates[id] ?? {
+    interaction: Tabs.init({ id }),
+    selected: "0",
+  };
 
 export const docsSearchMatchesOf = (model: ReaderModel) =>
   DocsSearchState.match(model.docsSearch, {

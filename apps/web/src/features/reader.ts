@@ -258,7 +258,8 @@ const bodyView = (
           node,
           h,
           (id, primary) => readerCopyControl(model, h, id, primary),
-          docsHasContentsList(model.page.path)
+          docsHasContentsList(model.page.path),
+          model
         )
       ),
   }),

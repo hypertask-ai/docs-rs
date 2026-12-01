@@ -19,6 +19,7 @@ import {
   ToggleDocsSearchDialog,
   WaitBeforeCopyReset,
 } from "./command.js";
+import { docsTabs } from "./docs-tabs.js";
 import { Message } from "./message.js";
 import type { ReaderMessage } from "./message.js";
 import {
@@ -27,6 +28,7 @@ import {
   CopyStatus,
   DocsSearchState,
   docsSearchMatchesOf,
+  docsTabState,
   findCopyPrompt,
   pageCopyId,
 } from "./model.js";
@@ -69,6 +71,31 @@ const foldDocs = Update.foldChild({
   write: (model: ReaderModel, docs: DocsModel) =>
     modifyFields(model, { docs: () => Option.some(docs) }),
 });
+
+const foldDocsTabs = (id: string) =>
+  Update.foldChild({
+    foldOutMessage:
+      ({ value }) =>
+      (model) => ({
+        model: modifyFields(model, {
+          docsTabStates: Record.set(id, {
+            ...docsTabState(model, id),
+            selected: value,
+          }),
+        }),
+      }),
+    read: (model: ReaderModel) =>
+      Option.some(docsTabState(model, id).interaction),
+    toParentMessage: (message) => Message.GotDocsTabMessage({ id, message }),
+    update: docsTabs.update,
+    write: (model: ReaderModel, interaction) =>
+      modifyFields(model, {
+        docsTabStates: Record.set(id, {
+          ...docsTabState(model, id),
+          interaction,
+        }),
+      }),
+  });
 
 const foldMotion = Update.foldChild({
   read: (model: ReaderModel) => model.motion,
@@ -168,6 +195,8 @@ export const update = (
         foldCafe(model, cafeMessage),
       GotDocsMessage: ({ message: docsMessage }) =>
         foldDocs(model, docsMessage),
+      GotDocsTabMessage: ({ id, message: tabMessage }) =>
+        foldDocsTabs(id)(model, tabMessage),
       GotMotionMessage: ({ message: motionMessage }) =>
         foldMotion(model, motionMessage),
       GotTubeMessage: ({ message: tubeMessage }) =>

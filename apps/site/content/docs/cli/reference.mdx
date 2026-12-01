@@ -250,11 +250,11 @@ hypertask tasks list --project 15 --filter section=AI Review --filter has_pr=red
 hypertask tasks list --labels cli,urgent
 ```
 
-<Aside type="note">
+<Aside type="note" inline="true">
   The `tasks list --labels` flag was previously a no-op. It now correctly
   filters tasks by the provided labels.
 </Aside>
-<Aside type="note">
+<Aside type="note" inline="true">
   The `--filter priority` option now accepts both priority names (`urgent`,
   `high`, `medium`, `low`, `none`) and numeric values (0–4), matching the web UI
   and API. `none` matches tasks without an assigned priority.
@@ -302,7 +302,7 @@ hypertask tasks move PRODUCT-456 --section "In Review"
 hypertask tasks move PRODUCT-456 --assignee @valentin
 ```
 
-<Aside type="note">
+<Aside type="note" inline="true">
   The `comments add --improve` flag now correctly accepts a bare flag without a
   value and defaults to readability improvement.
 </Aside>

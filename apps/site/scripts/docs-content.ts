@@ -31,9 +31,7 @@ export const docsPageSourceText = (
   sourcePath: string,
   source: string
 ): string =>
-  sourcePath.endsWith(".mdx") ||
-  (sourcePath.startsWith(`${docsContentDirectory}/`) &&
-    /^import\s/mu.test(source))
+  sourcePath.endsWith(".mdx")
     ? renderConvertedPage(convertDocsPage(source))
     : source;
 

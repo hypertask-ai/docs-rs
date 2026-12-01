@@ -1,6 +1,12 @@
 import { Option, Schema } from "effect";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 
+import { renderMarkdownHtml } from "./markdown-html.ts";
+import { parseContentMarkdown } from "./svx-ast.ts";
+
+const inlineCodePattern =
+  /(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)/gu;
+
 const asideTypes = new Set(["caution", "danger", "note", "tip"]);
 
 export const docsComponentNames: ReadonlySet<string> = new Set([
@@ -140,17 +146,26 @@ const stripModuleScope = (body: string) =>
     )
     .replaceAll(/^export\s[^\n]*(?:\n|$)/gmu, "");
 
-const mapProse = (body: string, convert: (text: string) => string) => {
+const mapProse = (
+  body: string,
+  convert: (text: string) => string,
+  protectInlineCode = true
+) => {
   const chunks: string[] = [];
   let prose = "";
   let fence: string | undefined;
 
   const flush = () => {
+    if (!protectInlineCode) {
+      chunks.push(convert(prose));
+      prose = "";
+
+      return;
+    }
+
     let cursor = 0;
 
-    for (const code of prose.matchAll(
-      /(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)/gu
-    )) {
+    for (const code of prose.matchAll(inlineCodePattern)) {
       chunks.push(convert(prose.slice(cursor, code.index)), code[0]);
       cursor = code.index + code[0].length;
     }
@@ -278,9 +293,53 @@ const componentMarkdown = (body: string) =>
     )
     .replaceAll(/\{(?:" "|' ')\}/gu, " ")
     .replaceAll(
-      /(?<tag><\/?(?:Aside|Tabs|TabItem|Steps|CardGrid|Card|LinkCard|aside|div|ul|ol|li|dl|dt|dd)\b[^>]*>)/gu,
+      /(?<tag><\/?(?:Aside|Tabs|TabItem|Steps|CardGrid|Card|LinkCard|aside|ul|ol|li|dl|dt|dd)\b[^>]*>)/gu,
       "\n\n$<tag>\n\n"
     );
+
+const nativePhrasing = (body: string) => {
+  const inline = [...body.matchAll(inlineCodePattern)];
+
+  return body.replaceAll(
+    /(?<opening><(?<name>li|dt|dd)\b[^>]*>)(?<children>[\s\S]*?)(?<closing><\/\k<name>>)/gu,
+    (
+      _match,
+      opening: string,
+      _name: string,
+      children: string,
+      closing: string,
+      offset: number
+    ) => {
+      if (
+        inline.some(
+          (span) => offset >= span.index && offset < span.index + span[0].length
+        )
+      ) {
+        return _match;
+      }
+
+      const root = parseContentMarkdown(children.trim());
+
+      if (
+        root.children.length !== 1 ||
+        root.children[0]?.type !== "paragraph" ||
+        /<[A-Z]/u.test(children)
+      ) {
+        return `${opening}${children}${closing}`;
+      }
+
+      const rendered = renderMarkdownHtml(children.trim(), {
+        rawHtmlParagraphs: false,
+        smartypants: false,
+        sourcePath: "native MDX phrasing",
+      })
+        .replace(/^<p>/u, "")
+        .replace(/<\/p>$/u, "");
+
+      return `${opening}${rendered}${closing}`;
+    }
+  );
+};
 
 const tidy = (body: string) =>
   body.replaceAll(/[ \t]+(?=\n)/gu, "").replaceAll(/\n{3,}/gu, "\n\n");
@@ -331,7 +390,7 @@ export const convertDocsPage = (
       ? stringifyYaml({ title })
       : stringifyYaml({ description: parsed.description, title });
 
-  const body = mapProse(rawBody, (prose) =>
+  const proseBody = mapProse(rawBody, (prose) =>
     tidy(
       componentMarkdown(
         singleLineComponents(
@@ -342,6 +401,8 @@ export const convertDocsPage = (
       )
     )
   ).trim();
+
+  const body = mapProse(proseBody, nativePhrasing, false);
 
   return {
     body,

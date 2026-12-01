@@ -40,7 +40,7 @@ Assign a person to the entire board:
 hypertask tasks assign --project 15 --assignee valentin@team.com --all
 ```
 
-<Aside type="note">
+<Aside type="note" inline="true">
   Re-assigning the same user returns `already-assigned` without creating a
   duplicate assignment row.
 </Aside>
@@ -87,7 +87,7 @@ hypertask task update <ticket> --clear-assignees
 - Useful when you want to explicitly signal an unassignment.
 - Performs the same operation as passing empty `--assignee`.
 
-<Aside type="note">
+<Aside type="note" inline="true">
   Shipped support for empty `--assignee` and `--clear-assignees` to clear all
   assignees on a task or board.
 </Aside>
@@ -108,7 +108,7 @@ hypertask agents get --id <agent-id>
 - Returns an error if no matching agent is found.
 - Requires authentication.
 
-<Aside type="note">
+<Aside type="note" inline="true">
   Fixed the `UnknownCommand` error for `hypertask agents get --id`, allowing you
   to retrieve agent details from the CLI.
 </Aside>

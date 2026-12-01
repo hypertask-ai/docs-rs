@@ -1,3 +1,4 @@
+import { Tabs } from "@foldkit/ui";
 import { DocsSearchOutput } from "@hypertask-docs/core/contracts";
 import { Option, Schema } from "effect";
 import { defineMessageUnion } from "foldkit/message";
@@ -24,6 +25,7 @@ export const Message = defineMessageUnion({
   FailedDocsSearch: { query: Schema.String },
   GotCafeMessage: { message: CafeMessage },
   GotDocsMessage: { message: DocsMessage },
+  GotDocsTabMessage: { id: Schema.String, message: Tabs.Message },
   GotMotionMessage: { message: MotionDemoMessage },
   GotTubeMessage: { message: TubeMessage },
   MeasuredReadingAnchor: { id: Schema.OptionFromOptional(Schema.String) },

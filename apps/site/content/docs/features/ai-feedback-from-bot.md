@@ -7,9 +7,9 @@ import { Card, CardGrid } from '@astrojs/starlight/components'; import { Tabs, T
 
 In Hypertask, events such as failed-login activity can be surfaced through an AI Feedback bot account. This account does not represent your personal identity; instead, it serves as a neutral feedback channel that system notifications can write to.
 
-<Aside type="note">
+<aside type="note">
 System-level alerts are no longer written directly to your account. Instead, they use the dedicated bot so clear separation exists between user workflow and event logging.
-</Aside>
+</aside>
 
 ### What is the AI Feedback bot account?
 
@@ -26,11 +26,11 @@ System-level alerts are no longer written directly to your account. Instead, the
 
 When the server logs failed-login activity, the event is written through the AI Feedback bot. For clarity, users who experience a failed login are not notified about how the report appears; only that the report exists in the workspace. This design keeps user workflows uninterrupted while preserving the event log.
 
-<CardGrid>
-  <Card title="Other AI Features" href="/features/ai-features">
+<div>
+  <span title="Other AI Features" href="/features/ai-features">
     Explore other AI-powered features like task creation, smart labels, and AI agents.
-  </Card>
-  <Card title="MCP Tools Reference" href="/api/tools-reference">
+  </span>
+  <span title="MCP Tools Reference" href="/api/tools-reference">
     Review MCP tools you can use to interact with tasks, boards, and more.
-  </Card>
-</CardGrid>
+  </span>
+</div>

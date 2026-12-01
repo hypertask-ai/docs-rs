@@ -9,7 +9,6 @@ import {
   renderConvertedPage,
   routePathOf,
 } from "../scripts/docs-content-converter.ts";
-import { docsPageSourceText } from "../scripts/docs-content.ts";
 import { renderMarkdownHtml } from "../scripts/markdown-html.ts";
 import { htmlPlainText } from "../scripts/svx-ast.ts";
 
@@ -207,7 +206,7 @@ it.prop(
 
     expect(html).toContain(`class="docs-aside docs-aside--${type}"`);
     expect(html).toContain(
-      `class="docs-aside-title">${type[0]?.toUpperCase()}${type.slice(1)}</p>`
+      `class="docs-aside-title docs-aside-title--${type}">${type[0]?.toUpperCase()}${type.slice(1)}</p>`
     );
     expect(readerText(converted.body)).toContain("Use Ctrl or input.");
     expect(readerText(converted.body)).toContain("Keep the second paragraph.");
@@ -329,31 +328,10 @@ it.prop(
 );
 
 it("preserves inline code containing component tags and MDX expressions", () => {
-  const source = 'Use `` `<Aside>` {" "} <Badge text="New" /> `` literally.';
+  const source =
+    'Use `` `<Aside>` <li>**literal**</li> {" "} <Badge text="New" /> `` literally.';
 
   expect(convertDocsPage(source).body).toBe(source);
-});
-
-it("converts legacy component syntax in docs Markdown without changing repo Markdown", () => {
-  const source = `---
-title: Feedback
-description: Read bot feedback.
----
-
-import { Card, CardGrid } from '@astrojs/starlight/components'; import { Tabs, TabItem } from '@astrojs/starlight/components';
-
-<Card title="Other AI Features">Keep the card text.</Card>`;
-
-  const converted = docsPageSourceText(
-    "apps/site/content/docs/features/ai-feedback-from-bot.md",
-    source
-  );
-
-  expect(converted).not.toContain("import ");
-  expect(converted).toContain("<Card");
-  expect(readerText(converted)).toContain("Other AI Features");
-  expect(readerText(converted)).toContain("Keep the card text.");
-  expect(docsPageSourceText("README.md", source)).toBe(source);
 });
 
 it("renders Markdown inside native HTML and after its closing tag", () => {
@@ -393,4 +371,27 @@ Keep the note.
   expect(readerHtml(converted.body)).not.toContain("<pre");
   expect(text).not.toContain("**");
   expect(text).not.toContain("_agent_machines_");
+});
+
+it("preserves labelled reference lines through formatted source and HTML", () => {
+  const source =
+    "Does: Read boards.&#10;Use when: Discover ids.&#10;Do not use when: Moving tickets.&#10;Parameters and caveats: Use input.";
+
+  const html = readerHtml(convertDocsPage(source).body);
+
+  expect(html).toContain("Read boards.\nUse when:");
+  expect(html).toContain("Discover ids.\nDo not use when:");
+  expect(html).toContain("Moving tickets.\nParameters and caveats:");
+});
+
+it("keeps single-line callout content inline and code bytes literal", () => {
+  const html = readerHtml(
+    convertDocsPage(
+      '<Aside type="note" inline="true">Use `--labels` and `--assignee`.</Aside>'
+    ).body
+  );
+
+  expect(html).toContain(
+    '<div class="docs-aside-content docs-aside-content--note">Use <code>--labels</code> and <code>--assignee</code>.</div>'
+  );
 });

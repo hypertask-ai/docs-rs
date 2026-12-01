@@ -65,6 +65,7 @@ export const ReaderAttributeName = Schema.Literals([
   "aria-labelledby",
   "aria-describedby",
   "aria-hidden",
+  "aria-selected",
   "class",
   "colspan",
   "data-ask-help",
