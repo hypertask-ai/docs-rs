@@ -18,6 +18,7 @@ import {
 } from "../../web/scripts/reader-build.ts";
 import { ReaderFlags } from "../../web/src/client/reader/model.js";
 import type { ReaderPageFlags } from "../../web/src/client/reader/model.js";
+import { docsSitemapFiles } from "../../web/src/docs-addresses.js";
 import { readerNoStoreRoutePaths } from "../../web/src/reader-routes.js";
 import {
   renderDocument,
@@ -145,6 +146,11 @@ it.layer(PreparedReaderPages.layer)((test) => {
             : []
         );
 
+        const sitemapRules = docsSitemapFiles.flatMap((file) => [
+          file,
+          "Content-Type: application/xml",
+        ]);
+
         const productionRules = pages.flatMap((page) => {
           const lines = [
             ...(readerNoStoreRoutePaths.includes(page.page.path)
@@ -239,6 +245,7 @@ it.layer(PreparedReaderPages.layer)((test) => {
           `X-Preview-Commit: ${commit}`,
           generationRule,
           ...noStoreRules,
+          ...sitemapRules,
         ]);
 
         for (const route of routes) {
@@ -262,7 +269,7 @@ it.layer(PreparedReaderPages.layer)((test) => {
             .trim()
             .split("\n")
             .map((line) => line.trim())
-        ).toEqual(["/*", generationRule, ...productionRules]);
+        ).toEqual(["/*", generationRule, ...productionRules, ...sitemapRules]);
 
         for (const page of pages) {
           yield* assertMetadata(
