@@ -353,3 +353,27 @@ import { Card, CardGrid } from '@astrojs/starlight/components'; import { Tabs, T
   expect(readerText(converted)).toContain("Keep the card text.");
   expect(docsPageSourceText("README.md", source)).toBe(source);
 });
+
+it("renders Markdown inside native HTML and after its closing tag", () => {
+  const converted = convertDocsPage(`<aside type="note">
+Keep the note.
+</aside>
+@mentioning an agent triggers a **Mentioned notification**.
+
+<Aside type="note">
+<ul>
+<li><strong>machines</strong> are stored in _agent_machines_.</li>
+<li>Use <code>task</code> explicitly.</li>
+</ul>
+</Aside>`);
+
+  const text = readerText(converted.body);
+
+  expect(text).toContain(
+    "@mentioning an agent triggers a Mentioned notification."
+  );
+  expect(text).toContain("machines are stored in agent_machines.");
+  expect(text).toContain("Use task explicitly.");
+  expect(text).not.toContain("**");
+  expect(text).not.toContain("_agent_machines_");
+});

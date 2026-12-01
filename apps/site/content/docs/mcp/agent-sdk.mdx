@@ -63,10 +63,11 @@ The SDK includes adapters for common web frameworks and runtime environments. Us
 
 Create a simple agent that replies when mentioned and files its responses as activity rows in the ticket thread.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
 // server.ts
-import { createAgent } from "@hypertask/agent-sdk";
-import express from "express";
+import { createAgent } from '@hypertask/agent-sdk';
+import express from 'express';
 
 async function main() {
   const app = express();
@@ -80,17 +81,17 @@ async function main() {
   app.use(webhookHandler);
 
   // Your agent logic wired into events
-  client.on("mention", async (run) => {
+  client.on('mention', async (run) => {
     await run.thought(`Being mentioned on ticket ${run.ticket.id}`);
     await run.respond(`Noted: this is ticket ${run.ticket.id}.`);
   });
 
-  client.on("assigned", async (run) => {
+  client.on('assigned', async (run) => {
     await run.thought(`Assigned to ticket ${run.ticket.id}`);
   });
 
   app.listen(3000, () => {
-    console.log("Agent running on port 3000");
+    console.log('Agent running on port 3000');
   });
 }
 
@@ -105,9 +106,10 @@ main().catch(console.error);
 
 For a complete example that works in under 30 minutes, check out the included <code>reply-only</code> template in the templates package:
 
+{/* prettier-ignore */}
 ```jsx
 // templates/replyOnly.ts
-import { createAgent } from "@hypertask/agent-sdk/templates/replyOnly";
+import { createAgent } from '@hypertask/agent-sdk/templates/replyOnly';
 ```
 
 ## Run Objects
@@ -143,9 +145,10 @@ All activity is persisted automatically when the SDK receives the <code>mentione
 
 Record an internal reasoning step.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-client.on("mention", async (run) => {
-  await run.thought("Deciding which section to move the ticket to...");
+client.on('mention', async (run) => {
+  await run.thought('Deciding which section to move the ticket to...');
 });
 ```
 
@@ -153,11 +156,9 @@ client.on("mention", async (run) => {
 
 Record an external action executed by the agent, with an optional file upload link.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-await run.action(
-  "Test run started",
-  "https://hypertask.app/file/test-run-123.md"
-);
+await run.action('Test run started', 'https://hypertask.app/file/test-run-123.md');
 ```
 
 #### run.respond(text)
@@ -172,11 +173,12 @@ await run.respond("I'll move it to the Bug Severity 2 section.");
 
 Record an error that you handled gracefully.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
 try {
   // ...
 } catch (err) {
-  await run.error("Failed to fetch from external API: " + err.message);
+  await run.error('Failed to fetch from external API: ' + err.message);
 }
 ```
 
@@ -184,11 +186,12 @@ try {
 
 Create a multi-choice prompt for user interaction. The return value is a promise that resolves to the user's choice.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-const choice = await run.ask("Which section should this go to?", {
+const choice = await run.ask('Which section should this go to?', {
   options: [
-    { value: "urgent", label: "Urgent Priority" },
-    { value: "normal", label: "Standard Priority" },
+    { value: 'urgent', label: 'Urgent Priority' },
+    { value: 'normal', label: 'Standard Priority' },
   ],
 });
 
@@ -213,35 +216,39 @@ All helpers auto-heartbeat to keep your claim alive while work is in progress.
 
 Move the current task to a different board section.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-await run.task.move("Bug Severity 2");
+await run.task.move('Bug Severity 2');
 ```
 
 #### run.task.assign(userId)
 
 Assign the task to a user by ID, email, or display name.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-await run.task.assign(" me ");
-await run.task.assign("john@example.com");
+await run.task.assign(' me ');
+await run.task.assign('john@example.com');
 ```
 
 #### run.task.comment(text)
 
 Add a comment to the task, which also appears in the thread.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-await run.task.comment("Routing this through to the triage team.");
+await run.task.comment('Routing this through to the triage team.');
 ```
 
 #### run.task.update(fields)
 
 Update any task fields by writeable property name.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
 await run.task.update({
-  description: "Updated based on the agent analysis...",
-  priority: "High",
+  description: 'Updated based on the agent analysis...',
+  priority: 'High',
 });
 ```
 
@@ -249,33 +256,36 @@ await run.task.update({
 
 Attach a file or external link to the task.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-await run.task.attach("https://hypertask.app/file/analysis-123.md");
+await run.task.attach('https://hypertask.app/file/analysis-123.md');
 ```
 
 ## Event Types
 
 Your agent can subscribe to one or more incoming events. All events provide a <code>run</code> object with ticket, thread, and helpers.
 
+{/* prettier-ignore */}
 ```typescript nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
 type EventHandler = (run: Run) => Promise<void>;
 
 // Subscribe to all event types
-client.on("*", handler);
+client.on('*', handler);
 
 // Subscribe to specific events
-client.on("mention", mentionHandler);
-client.on("assigned", assignedHandler);
-client.on("chat", chatHandler);
-client.on("stop", stopHandler);
+client.on('mention', mentionHandler);
+client.on('assigned', assignedHandler);
+client.on('chat', chatHandler);
+client.on('stop', stopHandler);
 ```
 
 ### mention
 
 Triggered when the agent is <code>@mentioned</code> in any comment or chat. Includes the full thread so far, the original prompt, and all existing activity.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-client.on("mention", async (run) => {
+client.on('mention', async (run) => {
   // run.ticket: the ticket being mentioned
   // run.thread: messages before this event
   // run.prompt: the current task description or additional context
@@ -286,8 +296,9 @@ client.on("mention", async (run) => {
 
 Triggered when the agent is assigned directly to a ticket via the interface.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-client.on("assigned", async (run) => {
+client.on('assigned', async (run) => {
   // run.ticket: the newly assigned ticket
 });
 ```
@@ -296,8 +307,9 @@ client.on("assigned", async (run) => {
 
 Triggered when a message is sent in the Agent Chat. Useful for bots that respond in chat rather than on tickets.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-client.on("chat", async (run) => {
+client.on('chat', async (run) => {
   // run.ticket: the task chat belongs to
   // run.thread: all messages so far
 });
@@ -307,9 +319,10 @@ client.on("chat", async (run) => {
 
 Triggered when the agent's run is explicitly stopped by the user (e.g., via the agent control panel or chat interface). Use this for cleanup actions or confirmation posts.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-client.on("stop", async (run) => {
-  await run.respond("Stopping work. Let me know if you need more.");
+client.on('stop', async (run) => {
+  await run.respond('Stopping work. Let me know if you need more.');
 });
 ```
 
@@ -328,9 +341,10 @@ The SDK automatically emits signals that your agents can respond to. These are p
 
 Users can request the agent to halt (via the agent control panel or chat). A stop signal clears the lease and stops further activity.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
-client.on("stop", async (run) => {
-  await run.respond("Stopped. No further actions.");
+client.on('stop', async (run) => {
+  await run.respond('Stopped. No further actions.');
 });
 ```
 
@@ -354,10 +368,11 @@ The SDK includes three ready-made templates you can use as starting points. All 
 
 A minimal agent that only responds to mentions and chat, without touching tasks. Perfect for FAQs and bots that offer information but never modify state.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
 // templates/replyOnly.ts
-import { createAgent } from "@hypertask/agent-sdk/templates/replyOnly";
-import { Request, Response } from "express";
+import { createAgent } from '@hypertask/agent-sdk/templates/replyOnly';
+import { Request, Response } from 'express';
 
 export async function createReplyOnly(
   token: string,
@@ -369,13 +384,13 @@ export async function createReplyOnly(
 
   app.use(webhookHandler);
 
-  client.on("mention", async (run) => {
+  client.on('mention', async (run) => {
     const response = await getBotResponse(run.prompt);
     onRespond(response);
     await run.respond(response);
   });
 
-  client.on("chat", async (run) => {
+  client.on('chat', async (run) => {
     const response = await getBotResponse(run.prompt);
     onRespond(response);
     await run.respond(response);
@@ -389,10 +404,11 @@ export async function createReplyOnly(
 
 An agent that receives assigned tickets, updates progress, and files accurate activity. Works well for triage bots, status reporters, and project workflow helpers.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
 // templates/ticketWorker.ts
-import { createAgent } from "@hypertask/agent-sdk/templates/ticketWorker";
-import { Request, Response } from "express";
+import { createAgent } from '@hypertask/agent-sdk/templates/ticketWorker';
+import { Request, Response } from 'express';
 
 export async function createTicketWorker(
   token: string,
@@ -404,14 +420,14 @@ export async function createTicketWorker(
 
   app.use(webhookHandler);
 
-  client.on("assigned", async (run) => {
+  client.on('assigned', async (run) => {
     await run.thought(`Analyzing ticket ${run.ticket.id}`);
 
     const summary = await onAnalyze(run.ticket);
     await run.task.comment(summary);
 
-    await run.thought("Completed analysis");
-    await run.respond("Analysis complete. See comment for details.");
+    await run.thought('Completed analysis');
+    await run.respond('Analysis complete. See comment for details.');
   });
 
   return { app };
@@ -422,10 +438,11 @@ export async function createTicketWorker(
 
 A bot that runs only on a cron schedule, without webhooks. Good for summaries, reports, or regular monitoring agents.
 
+{/* prettier-ignore */}
 ```tsx nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
 // templates/scheduledBot.ts
-import { createAgent } from "@hypertask/agent-sdk/templates/scheduledBot";
-import { MemoryDeliveryScheduler } from "@hypertask/agent-sdk";
+import { createAgent } from '@hypertask/agent-sdk/templates/scheduledBot';
+import { MemoryDeliveryScheduler } from '@hypertask/agent-sdk';
 
 export async function createScheduledBot(
   token: string,
@@ -440,9 +457,9 @@ export async function createScheduledBot(
   app.use(webhookHandler);
 
   if (scheduler) {
-    await scheduler.schedule("0 */6 * * *", async () => {
+    await scheduler.schedule('0 */6 * * *', async () => {
       const run = await client.createRun(COMMENT_MENTION);
-      await run.thought("Scheduled bot tick");
+      await run.thought('Scheduled bot tick');
       await onTick(run);
     });
   }

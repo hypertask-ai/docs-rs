@@ -290,7 +290,10 @@ const componentMarkdown = (body: string) =>
       }
     )
     .replaceAll(/<\/(?:TabItem|Card)>/gu, "\n\n")
-    .replaceAll(/(?<tag><\/?Aside\b[^>]*>)/gu, "\n\n$<tag>\n\n");
+    .replaceAll(
+      /(?<tag><\/?(?:Aside|aside|div|ul|ol|li|dl|dt|dd)\b[^>]*>)/gu,
+      "\n\n$<tag>\n\n"
+    );
 
 const tidy = (body: string) =>
   body.replaceAll(/[ \t]+$/gmu, "").replaceAll(/\n{3,}/gu, "\n\n");
