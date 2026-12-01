@@ -94,6 +94,18 @@ export const docsChrome = stylex.create({
     height: "72px",
     padding: "16px 32px",
   },
+  headingAnchor: {
+    "::after": {
+      content: "''",
+      inset: "-.25rem -.5rem",
+      position: "absolute",
+    },
+    display: "inline-flex",
+    position: "absolute",
+    userSelect: "none",
+  },
+  headingIcon: { display: "none" },
+  headingWrapper: { position: "relative" },
   kbd: {
     alignItems: "center",
     color: docs.textMuted,

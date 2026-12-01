@@ -22,6 +22,50 @@ const className = (...styles: stylex.StyleXStyles[]) =>
 
 export const TOP_ANCHOR_ID = "_top";
 
+export const docsHeading = <Message>(
+  heading: Html,
+  id: string,
+  title: string,
+  h: HtmlBuilder<Message>
+): Html =>
+  h.div(
+    [h.Class(`${className(docsChrome.headingWrapper)} sl-heading-wrapper`)],
+    [
+      heading,
+      h.a(
+        [
+          h.Href(`#${id}`),
+          h.Class(`${className(docsChrome.headingAnchor)} sl-anchor-link`),
+        ],
+        [
+          h.span(
+            [
+              h.AriaHidden(true),
+              h.Class(`${className(docsChrome.headingIcon)} sl-anchor-icon`),
+            ],
+            [
+              h.svg(
+                [h.Width("16"), h.Height("16"), h.ViewBox("0 0 24 24")],
+                [
+                  h.path([
+                    h.Fill("currentColor"),
+                    h.D(
+                      "m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 0 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 1 0-1.42-1.42Zm8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 0 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 1 0 1.42 1.42l3.88-3.89a4.49 4.49 0 0 0 0-6.33ZM8.83 15.17a1 1 0 0 0 1.1.22 1 1 0 0 0 .32-.22l4.92-4.92a1 1 0 0 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42Z"
+                    ),
+                  ]),
+                ]
+              ),
+            ]
+          ),
+          h.span(
+            [h.Class("sr-only"), h.DataAttribute("pagefind-ignore", "")],
+            [`Section titled “${title}”`]
+          ),
+        ]
+      ),
+    ]
+  );
+
 const activeTab = (active: boolean) => (active ? docsChrome.tabActive : false);
 
 const tabAttributes = <Message>(
