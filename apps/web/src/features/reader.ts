@@ -254,8 +254,11 @@ const bodyView = (
     onNone: () => [h.h1([], [model.heading])],
     onSome: (nodes) =>
       nodes.map((node) =>
-        renderReaderNode(node, h, (id, primary) =>
-          readerCopyControl(model, h, id, primary)
+        renderReaderNode(
+          node,
+          h,
+          (id, primary) => readerCopyControl(model, h, id, primary),
+          docsHasContentsList(model.page.path)
         )
       ),
   }),

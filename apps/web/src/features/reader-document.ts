@@ -5,6 +5,8 @@ import type {
   ReaderBlockValue,
   ReaderInlineValue,
 } from "../client/reader-document.js";
+import { docsHeading } from "./docs-chrome.js";
+import { docsHasContentsList } from "./docs-page-order.js";
 import { readerParagraph } from "./reader-paragraph.js";
 
 export type SnippetReference = Extract<
@@ -87,13 +89,13 @@ export const renderReaderBlock = <Message>(
         [renderers.codeFence(value), h.figcaption([], [alt])]
       ),
     Heading: ({ id, level, title }) => {
-      if (level === 3) {
-        return h.h3([h.Id(id)], [title]);
-      }
+      const tag: "h2" | "h3" | "h4" = `h${level ?? 2}`;
 
-      return level === 4
-        ? h.h4([h.Id(id)], [title])
-        : h.h2([h.Id(id)], [title]);
+      const heading = h[tag]([h.Id(id)], [title]);
+
+      return docsHasContentsList(renderers.pagePath) && id !== ""
+        ? docsHeading(heading, id, title, h)
+        : heading;
     },
     List: ({ items }) =>
       h.ul(
