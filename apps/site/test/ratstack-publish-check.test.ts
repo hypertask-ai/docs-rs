@@ -8,6 +8,7 @@ import {
   basePathEscapeFindings,
   builtHomePageFile,
   cnameInDnsAnswer,
+  expectPage,
   publishRouteBypassReason,
   RatstackPublishCheckError,
   requireBasePathAddresses,
@@ -152,3 +153,58 @@ it("publishes where the zone serves the hostname", () => {
     })
   ).toBeUndefined();
 });
+
+it.effect("accepts a sitemap that carries noindex in its header", () =>
+  Effect.gen(function* acceptedSitemap() {
+    const url = "https://docs.hypertask.ai/ratstack/sitemap-index.xml";
+
+    const response = yield* expectPage(url, {
+      body: '<?xml version="1.0" encoding="UTF-8"?><sitemapindex><sitemap><loc>https://docs.hypertask.ai/ratstack/sitemap-0.xml</loc></sitemap></sitemapindex>',
+      headers: {
+        "content-type": "application/xml",
+        "x-robots-tag": "noindex, nofollow",
+      },
+      status: 200,
+    });
+
+    expect(response.status).toBe(200);
+  })
+);
+
+it.effect("refuses an HTML page that carries no robots meta tag", () =>
+  Effect.gen(function* refusedHtml() {
+    const url = "https://docs.hypertask.ai/ratstack/getting-started/";
+
+    const error = yield* Effect.flip(
+      expectPage(url, {
+        body: "<html><head><title>Getting started</title></head></html>",
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "x-robots-tag": "noindex, nofollow",
+        },
+        status: 200,
+      })
+    );
+
+    expect(error).toBeInstanceOf(RatstackPublishCheckError);
+    expect(error.message).toContain("robots meta tag");
+    expect(error.message).toContain(url);
+  })
+);
+
+it.effect("refuses a page whose header carries no noindex", () =>
+  Effect.gen(function* refusedHeader() {
+    const url = "https://docs.hypertask.ai/ratstack/getting-started/";
+
+    const error = yield* Effect.flip(
+      expectPage(url, {
+        body: '<html><head><meta name="robots" content="noindex"></head></html>',
+        headers: { "content-type": "text/html; charset=utf-8" },
+        status: 200,
+      })
+    );
+
+    expect(error).toBeInstanceOf(RatstackPublishCheckError);
+    expect(error.message).toContain("X-Robots-Tag");
+  })
+);
