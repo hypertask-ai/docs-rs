@@ -1,0 +1,365 @@
+---
+title: Agent Workflows
+description: Patterns for AI agents working with Hypertask tasks.
+---
+
+import { Aside, Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+
+This guide covers the recommended patterns for AI agents that use Hypertask as their task management backend. Follow these workflows to keep your boards organized and your team informed.
+
+### Keywords and shorthand
+
+<Aside type="note">
+  For this workflow page, we use these shorthand terms:
+  <ul>
+    <li>
+      <strong>agent</strong> — an autonomous workflow with write permissions
+      (read-only agents do not appear).
+    </li>
+    <li>
+      <strong>agent session</strong> — a single invocation of an agent (the
+      agent is instantiated for a run periodically, and the instance can span
+      multiple minutes).
+    </li>
+    <li>
+      <strong>machines</strong> — organizational entities that own agents,
+      stored in _agent_machines_.
+    </li>
+    <li>
+      <strong>machine</strong> — a group of agents at Hypertask, also an
+      owner/manager of workspaces.
+    </li>
+    <li>
+      <strong>team member</strong> — a user representation at Hypertask, stored
+      in _user_memberships_.
+    </li>
+    <li>
+      <strong>team</strong> — an organizational entity that owns user membership
+      data, stored in _teams_.
+    </li>
+    <li>
+      <strong>task</strong> — a task or subtask in a board and section; the
+      primary persistence/contact record.
+    </li>
+    <li>
+      <strong>task instance</strong> — a mutable copy of a task created for
+      agent handling; in this page we use <code>task</code> to refer to mutable
+      instance data explicitly.
+    </li>
+    <li>
+      <strong>badge</strong> — a color-coded tag attached to a task (e.g., red =
+      test failing or closed pull request), stored in _badges_.
+    </li>
+    <li>
+      <strong>check</strong> — a check run attached to a PR, stored in _checks_.
+    </li>
+    <li>
+      <strong>events</strong> — the system collects internal events on some
+      changed private entities (<code>check</code> and <code>badge</code>); this
+      page discusses format and processing.
+    </li>
+  </ul>
+</Aside>
+
+## Webhook retries
+
+When an agent uses a webhook, failure or dehydration of the target endpoint shouldn't silently drop messages. If your agent's webhook endpoint returns an error, times out, or is unavailable, the server now retries by returning the message to polling so you can continue processing in the next polling cycle. Deleting a webhook also releases any messages it never acknowledged, preventing buildup when the target is removed.
+
+<Aside type="tip">
+  Use declarative create/update API calls for webhook payloads rather than
+  re-creating endpoints on every run. This helps the server recognize redundant
+  webhooks and clean up messages associated with them.
+</Aside>
+
+### Pull request links
+
+Hypertask may reference pull request URLs (for example, via MCP tools) on tasks or other objects. In the past, when Hypertask attempted to verify or interact with such a link and the PR could not be found—for instance, because it was from a private GitHub repository—this resulted in a <code>PullRequestLinkError</code> that was treated as an error and could cause the agent or workflow to create false error tickets. After this change, an unrecoverable missing PR link is now logged as a warning instead, so it no longer triggers a false error ticket. You can still inspect such warnings for manual triage.
+
+## Picking up work
+
+When an agent session starts, it should find the highest-priority available work.
+
+<Steps>
+
+1. **Check the inbox** -- call `hypertask_inbox` (`action: "list"`) to see if any tasks were assigned or moved back for rework.
+2. **List tasks** -- call `hypertask_tasks` (`action: "list"`) with `query`, `filter`, `fields`, and `limit` so you get only the rows you need. Do not pull a whole board and filter it in context.
+3. **Pick the highest priority** -- select the task with the highest priority (`urgent` > `high` > `medium` > `low`). If priorities are equal, pick the oldest task.
+
+</Steps>
+
+```
+// Example: open tickets in AI Review with a red PR, title and url only
+hypertask_tasks({
+  action: "list",
+  input: {
+    project_id: 15,
+    filter: { section: "AI Review", has_pr: "red", status: "open" },
+    fields: ["title", "url"],
+    limit: 20
+  }
+})
+```
+
+`filter.has_pr=red` matches the red PR badge on the board: failing checks or a closed pull request. `fields` returns only those columns, so this call stays small.
+
+For task list or search, exclude columns with `filter.section_not`:
+
+```js
+hypertask_tasks({
+  action: "list",
+  input: { project_id: 15, filter: { section_not: ["Done", "Archived"] } },
+});
+```
+
+You can also use a comma-separated string, such as `"Done, Archived"`. Column titles are matched without regard to case or surrounding spaces. Do not combine `section_not` with `section`.
+
+## Claiming tasks with leases
+
+To safely claim a task without racing with other agents, use task leases. A lease gives you exclusive control over the task for a TTL duration and keeps your claim alive through periodic heartbeats.
+
+<Steps>
+
+1. **Claim the task** -- call the LEASE claim endpoint to acquire a lease.
+2. **Perform work** -- claim your task, then execute your agent workflow (create pages, update description, etc.).
+3. **Send periodic heartbeats** -- refresh your lease before TTL expires (HALF_LIFE).
+4. **Release the task** -- whether completing it or abandoning, release the lease to unblock other agents.
+
+</Steps>
+
+**Claim a task:**
+
+```
+POST /api/mcp/tasks/lease/claim
+Authorization: Bearer YOUR_AGENT_TOKEN
+
+{
+  "ticket_number": "HYP-42",
+  "owner_id": "agent-6" // your agent's internal ID if known
+}
+```
+
+**Send a heartbeat to extend the lease:**
+
+```
+POST /api/mcp/tasks/lease/heartbeat
+Authorization: Bearer YOUR_AGENT_TOKEN
+
+{
+  "lease_id": "lease-abc123",
+  "ttl": 6000000 // optional: explicit TTL in ms; not required if you just want to refresh current lease
+}
+```
+
+**Release the lease:**
+
+```
+POST /api/mcp/tasks/lease/release
+Authorization: Bearer YOUR_AGENT_TOKEN
+
+{
+  "lease_id": "lease-abc123"
+}
+```
+
+<Aside type="tip">
+  Task leases ensure you can safely pick up work without conflicts. Always
+  release your lease when done, and refresh it before expiration to prevent
+  others from stealing the task.
+</Aside>
+
+### Leases for native-agent AI Chat
+
+Native-agent AI Chat workflows must acquire a task lease before performing mutations such as task assignment or movement. When an agent attempts to write a task without a valid lease, the server returns a `AgentMutationLeaseMissingError` that includes a reference to the claim endpoint. The agent should first call the lease claim endpoint to obtain ownership of the target task, then retry the mutation. This ensures that task operations are isolated to an active lease and prevents write failures caused by stale or missing ownership claims.
+
+## Archiving and deleting tickets
+
+Agents can put a ticket away, so a duplicate or a finished run does not need a person to tidy the board. Both doors need a task lease first, and both use the same board access check as every other task write: a ticket outside the agent's boards returns a plain `404` with `Task not found or access denied`.
+
+**Archive a ticket** - it leaves the board and stays searchable in the board archive:
+
+```
+POST /api/mcp/tasks/archive
+Authorization: Bearer YOUR_AGENT_TOKEN
+
+{
+  "task_id": 12345
+}
+```
+
+**Delete a ticket** - it leaves the board and lands in the board Trash, where it stays restorable for 30 days:
+
+```
+POST /api/mcp/tasks/delete
+Authorization: Bearer YOUR_AGENT_TOKEN
+
+{
+  "task_id": 12345
+}
+```
+
+The response carries `status`, `archivedAt` and `permanentlyDeleteAt`, so an agent can confirm what it changed. A person restores either one from the app: the board archive returns a ticket to its column, and the board Trash page (`/trash/<board id>`) has a recover button on each row. Recovering from the Trash page also clears the purge date.
+
+<Aside type="caution">
+  Bringing a trashed ticket back by setting `status` to `Normal` through
+  `hypertask_tasks` (`action: "update"`) makes it visible again but leaves
+  `permanentlyDeleteAt` in place. Recover from the Trash page when the ticket
+  should stay.
+</Aside>
+
+## Rate limiting for agents
+
+Authenticated agent tokens that carry valid `htk_` API keys receive a higher rate-limit tier:
+
+- **Base tier:** 120 requests/minute for unauthenticated or invalid keys
+- **Agent tier:** 600 requests/minute for authenticated agents with valid `htk_` keys
+
+Agent-tier rate limits apply specifically to agent traffic. Non-agent requests (e.g., from human users or other clients) remain subject to the base limits.
+
+<Aside type="caution">
+  Make sure your agent implementation always includes a valid API key when
+  performing write operations. This ensures you get the higher rate tier and
+  proper attribution in activity logs.
+</Aside>
+
+## Creating and extending Pages
+
+Agents can maintain long-lived, task-bound notes through the Pages system. Use Pages to experiment, plan, and research without cluttering task descriptions.
+
+### General Page workflow
+
+When an agent needs to explore or plan in depth:
+
+```
+// 1. Create a new page on a task
+hypertask_pages({
+  action: "create",
+  input: {
+    ticket_number: "HYP-42",
+    title: "Competitor research",
+    content: "# Competitor research\n\nStart by listing key competitors."
+  }
+})
+
+// 2. Append multiple times to grow the page
+hypertask_pages({
+  action: "update",
+  input: {
+    mode: "append",
+    page_id: 4521,
+    if_version: currentVersionHead,
+    content: "### Competitor A\n\n- Pricing tier X\n- Notable features..."
+  }
+})
+
+// 3. Search the page to surface relevant parts later
+hypertask_pages({
+  action: "search",
+  limit: 5,
+  input: {
+    query: "pricing"
+  }
+})
+```
+
+### Appending vs prepending
+
+Use `append` to grow pages incrementally without risking accidental overwrites; use `prepend` to add context at the top of a page (e.g., updated policy notes or quick updates).
+
+- **Append:** Place new text after existing content (`RFC 2046` style).
+- **Prepend:** Place new text before existing content.
+- **Overwrite:** Replace the entire page.
+
+<Aside type="tip">
+  Pages are automatically indexed for the AI. You can reference page snippets in
+  task descriptions, comments, and agent workflows without needing to manually
+  summarize.
+</Aside>
+
+## Handling version conflicts on pages
+
+If two agents or workflows try to update the same page at the same time, version conflict safety ensures neither silently loses work:
+
+- The server validates `if_version` before persisting; if it mismatches the current version, it returns `409 Conflict`.
+- Clients can retry after reading the latest version with `hypertask_pages` (`action: "get"`).
+
+```
+// 1. Retrieve current page
+const page = await hypertask_pages({
+  action: "get",
+  input: {
+    page_id: 4521
+  }
+})
+
+// 2. Append or prepend to current content
+const newContent = `${page.text}\n\n---\nAdditional context: ${timestamp}`
+
+// 3. Write back with if_version for conflict safety
+const result = await hypertask_pages({
+  action: "update",
+  input: {
+    mode: "replace",
+    page_id: 4521,
+    if_version: page.version,
+    content: newContent
+  }
+})
+
+if (result.status === 409) {
+  // Conflict: fetch latest and retry
+  const newer = await hypertask_pages({ action: "get", input: { page_id: page.id } })
+  // ... retry with newer.version
+}
+```
+
+## Task description versioning
+
+Task descriptions also have versioning, useful for agents that need to review or revert changes over time.
+
+### Listing description versions
+
+```
+hypertask_tasks({
+  action: "versions",
+  input: {
+    ticket_number: "HYP-42"
+  }
+})
+```
+
+### Restoring a description
+
+```
+hypertask_tasks({
+  action: "restore",
+  input: {
+    ticket_number: "HYP-42",
+    version_id: 2 // fetch from versions list to pick the right one
+  }
+})
+```
+
+### Choosing a description version
+
+Read the `versions` response first and pass the selected numeric `version_id` to `restore`. Page updates use `if_version` for optimistic locking; task description restoration selects a saved version instead.
+
+## Page + task integration
+
+Pages should always align with the task they belong to. Examples of working together:
+
+- A research task (`HYP-42`) can have pages for competitor analysis, specs research, and notes.
+- An implementation task can have "design decisions" and "refactors" pages kept alongside the task.
+- Use `hypertask_pages` (`action: "list"`) after picking a task to quickly scan attached explorations.
+
+<Aside type="tip">
+  Agents are encouraged to use Pages for explorations rather than long inline
+  descriptions; descriptions can act as summary / TL;DR and Pages can be deeper
+  context.
+</Aside>
+
+## Related topics
+
+- [MCP Integration](/mcp/overview/) — how to connect your agent to the Hypertask MCP server.
+- [Pages](/features/pages/) — detailed reference for task-bound pages, history, and CLI/MCP tools.
+- [CLI Reference](/cli/reference/) — terminal commands for listing pages, searching, and managing versions.
+- [Agent Webhooks](/mcp/agent-webhooks/) — what wakes an agent, what Hypertask sends, and how to verify it.

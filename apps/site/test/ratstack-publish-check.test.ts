@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import {
   basePathEscapeFindings,
@@ -12,6 +13,9 @@ import {
   publishRouteBypassReason,
   RatstackPublishCheckError,
   requireBasePathAddresses,
+  requireBuiltSitemapPages,
+  sitemapSampleAddresses,
+  verifySitemapPages,
 } from "../scripts/ratstack-publish-check.ts";
 
 const basePath = "/ratstack";
@@ -206,5 +210,160 @@ it.effect("refuses a page whose header carries no noindex", () =>
 
     expect(error).toBeInstanceOf(RatstackPublishCheckError);
     expect(error.message).toContain("X-Robots-Tag");
+  })
+);
+
+const pageSitemap = `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://docs.hypertask.ai/ratstack/cli/commands/</loc></url>
+<url><loc>https://docs.hypertask.ai/ratstack/features/agents/</loc></url>
+<url><loc>https://docs.hypertask.ai/ratstack/changelog/example/</loc></url>
+</urlset>`;
+
+it("samples documentation and changelog pages rather than head assets", () => {
+  const sample = sitemapSampleAddresses(basePath, pageSitemap);
+
+  expect(sample).toContain("/ratstack/cli/commands/");
+  expect(sample).toContain("/ratstack/features/agents/");
+  expect(sample).toContain("/ratstack/changelog/example/");
+  expect(sample.some((address) => /\.(?:xml|png|css)$/u.test(address))).toBe(
+    false
+  );
+});
+
+it.effect("refuses a sitemap whose nested pages were never prerendered", () =>
+  Effect.gen(function* missingBuiltPages() {
+    const error = yield* Effect.flip(
+      requireBuiltSitemapPages(basePath, pageSitemap, [
+        {
+          file: "apps/web/dist/client/ratstack/index.html",
+          text: "<title>Hypertask documentation | Hypertask Docs</title>",
+        },
+      ])
+    );
+
+    expect(error.message).toContain("/ratstack/cli/commands/");
+    expect(error.message).toContain("/ratstack/features/agents/");
+    expect(error.message).toContain("/ratstack/changelog/example/");
+  })
+);
+
+it.effect("accepts nested built pages at the exact sitemap addresses", () =>
+  requireBuiltSitemapPages(basePath, pageSitemap, [
+    {
+      file: "apps/web/dist/client/ratstack/cli/commands/index.html",
+      text: "<title>CLI Commands | Hypertask Docs</title>",
+    },
+    {
+      file: "apps/web/dist/client/ratstack/features/agents/index.html",
+      text: "<title>AI Agents | Hypertask Docs</title>",
+    },
+    {
+      file: "apps/web/dist/client/ratstack/changelog/example/index.html",
+      text: "<title>Example | Hypertask Docs</title>",
+    },
+  ])
+);
+
+it.effect(
+  "fails the deployed smoke check when the home and assets work but sitemap pages answer 404",
+  () =>
+    Effect.gen(function* missingDeployedPages() {
+      const calls: string[] = [];
+
+      const client = HttpClient.make((request) => {
+        calls.push(request.url);
+
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            new Response("<title>404 | Hypertask Docs</title>", {
+              headers: {
+                "content-type": "text/html",
+                "x-robots-tag": "noindex",
+              },
+              status: 404,
+            })
+          )
+        );
+      });
+
+      const error = yield* Effect.flip(
+        verifySitemapPages(basePath, pageSitemap).pipe(
+          Effect.provideService(HttpClient.HttpClient, client)
+        )
+      );
+
+      expect(error.message).toContain("answers 404, not 200");
+      expect(calls[0]).toBe(
+        "https://docs.hypertask.ai/ratstack/changelog/example/"
+      );
+    })
+);
+
+it.effect(
+  "rejects a soft 404 even when the page answers 200 HTML with noindex",
+  () =>
+    Effect.gen(function* wrongDeployedPage() {
+      const client = HttpClient.make((request) =>
+        Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            new Response(
+              `<title>${request.url.includes("/ratstack/") ? "404" : "Example"} | Hypertask Docs</title><meta name="robots" content="noindex">`,
+              {
+                headers: {
+                  "content-type": "text/html",
+                  "x-robots-tag": "noindex",
+                },
+              }
+            )
+          )
+        )
+      );
+
+      const error = yield* Effect.flip(
+        verifySitemapPages(basePath, pageSitemap).pipe(
+          Effect.provideService(HttpClient.HttpClient, client)
+        )
+      );
+
+      expect(error.message).toContain("does not serve the live page title");
+    })
+);
+
+it.effect("requests preview and live HTML for each sampled sitemap page", () =>
+  Effect.gen(function* servedSitemapPages() {
+    const calls: string[] = [];
+
+    const client = HttpClient.make((request) => {
+      calls.push(request.url);
+
+      return Effect.succeed(
+        HttpClientResponse.fromWeb(
+          request,
+          new Response(
+            `<title>Example | Hypertask Docs</title><meta name="robots" content="noindex"><link rel="canonical" href="${request.url.replace("/ratstack", "")}"><main>Documentation content</main>`,
+            {
+              headers: {
+                "content-type": "text/html",
+                "x-robots-tag": "noindex",
+              },
+            }
+          )
+        )
+      );
+    });
+
+    const count = yield* verifySitemapPages(basePath, pageSitemap).pipe(
+      Effect.provideService(HttpClient.HttpClient, client)
+    );
+
+    expect(count).toBe(3);
+    expect(calls).toContain("https://docs.hypertask.ai/ratstack/cli/commands/");
+    expect(calls).toContain("https://docs.hypertask.ai/cli/commands/");
+    expect(calls).toContain(
+      "https://docs.hypertask.ai/ratstack/features/agents/"
+    );
+    expect(calls).toContain("https://docs.hypertask.ai/features/agents/");
   })
 );

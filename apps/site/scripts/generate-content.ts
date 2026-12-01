@@ -133,7 +133,11 @@ import { lawSpecs } from "./content-specs.ts";
 import type { SourceSpec } from "./content-specs.ts";
 import { dailyLogMarkdown, historyArgs } from "./daily-log.ts";
 import { referenceBodies, writeDocFences } from "./doc-fences.ts";
-import { readDocsPageSpecs } from "./docs-content.ts";
+import {
+  changelogEntryHtml,
+  changelogIndexHtml,
+} from "./docs-changelog-pages.ts";
+import { docsPageSourceText, readDocsPageSpecs } from "./docs-content.ts";
 import { buildDocsSearchIndex } from "./docs-search-index.ts";
 import { readDocsSearchPages } from "./docs-search-pages.ts";
 import { renderCopyPrompt, renderDocumentShell } from "./document-html.ts";
@@ -1351,7 +1355,9 @@ const program = Effect.gen(function* generateContent() {
     (spec) =>
       readText(spec.sourcePath).pipe(
         Effect.map((source) =>
-          spec.sourcePath === peerSourcePath ? peersMarkdown : source
+          spec.sourcePath === peerSourcePath
+            ? peersMarkdown
+            : docsPageSourceText(spec.sourcePath, source)
         ),
         Effect.map((rawText) => ({
           ...spec,
@@ -3068,7 +3074,7 @@ Follow [ports and adapters](/lore/hexagonal-architecture) for provider boundarie
           hasNewsCallout(metadata.path) && !isDocsPageRoute(metadata.path)
             ? newsCalloutHtml
             : "",
-        ogImageUrl: `${originToken}${ogImagePath(metadata.path)}?v=${contentVersion}`,
+        ogImageUrl: `${originToken}${ogImagePath(metadata.path === "/changelog" || metadata.path.startsWith("/changelog/") ? "/" : metadata.path)}?v=${contentVersion}`,
         origin: originToken,
         stylesheet,
         ...metadata,
@@ -3868,6 +3874,68 @@ Follow [ports and adapters](/lore/hexagonal-architecture) for provider boundarie
 
   const changelogEntries = yield* readChangelog(root);
 
+  const changelogSources = yield* Effect.forEach(
+    (entry: (typeof changelogEntries)[number]) =>
+      Effect.gen(function* changelogPage() {
+        const routePath = `/changelog/${entry.id}`;
+        const sourcePath = `src/content/changelog/${entry.id}.md`;
+
+        const body =
+          entry.html ??
+          (yield* compileMarkdownBody(
+            entry.body,
+            sourcePath,
+            highlighter,
+            emptyTargets,
+            [],
+            routePath,
+            graphRegistry,
+            { docsPage: true }
+          )).bodyHtml;
+
+        return {
+          documentHtml: yield* makeDocument(
+            `<h1 id="_top">${escapeHtml(entry.title)}</h1>${changelogEntryHtml(entry, body)}`,
+            {
+              description: entry.summary,
+              jsonLd: false,
+              path: routePath,
+              repeatedTitle: true,
+              title: docsPageTitle(entry.title),
+            },
+            sourcePath,
+            contentVersion
+          ),
+          routePath,
+          text: docsPageMarkdown({
+            body: entry.body,
+            description: entry.summary,
+            routePath,
+            title: entry.title,
+          }),
+        };
+      })
+  )(changelogEntries);
+
+  const changelogIndex = {
+    documentHtml: yield* makeDocument(
+      `<h1 id="_top">Changelog</h1>${changelogIndexHtml(changelogEntries)}`,
+      {
+        description: "New features, improvements, and fixes in Hypertask.",
+        jsonLd: false,
+        path: "/changelog",
+        repeatedTitle: true,
+        title: docsPageTitle("Changelog"),
+      },
+      "src/content/changelog",
+      contentVersion
+    ),
+    routePath: "/changelog",
+    text: changelogEntries
+      .map((entry) => `## ${entry.title}\n\n${entry.body}`)
+      .join("\n\n"),
+  };
+
   const learnCards = yield* buildLearningDeck(
     loreTexts,
     skillTexts,
@@ -3993,6 +4061,8 @@ Follow [ports and adapters](/lore/hexagonal-architecture) for provider boundarie
       ...avatarImages,
     ],
     pages: [
+      ...changelogSources,
+      changelogIndex,
       ...lawSources,
       ...loreSources,
       ...skillSources,

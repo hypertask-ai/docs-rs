@@ -82,7 +82,7 @@ const readerPages = Effect.gen(function* readerPages() {
 
   const origin = Option.isSome(previewCommit)
     ? Option.getOrElse(previewOrigin, () => "https://ratstack.sh")
-    : "https://ratstack.sh";
+    : `https://${docsPublishHost}`;
 
   const parsedOrigin = yield* Effect.try({
     catch: (cause) =>
@@ -315,6 +315,19 @@ export const finalizeReader = Effect.fn("reader.finalize")(
       ...docsPageRoutes,
       ...changelog.data.entries.map((entry) => `/changelog/${entry.id}`),
     ];
+
+    const pagePaths = new Set(pages.map((page) => page.page.path));
+
+    const missingPages = sitemapAddresses.filter(
+      (address) => !pagePaths.has(address)
+    );
+
+    if (missingPages.length > 0) {
+      return yield* new ReaderInputError({
+        message: `The sitemap lists pages missing from the reader: ${missingPages.join(", ")}. Include their source documents before publishing.`,
+        sourcePath: docsSitemapPath,
+      });
+    }
 
     yield* fs.writeFileString(
       `${clientDirectory}${docsSitemapIndexPath}`,
