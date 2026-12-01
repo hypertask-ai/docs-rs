@@ -22,7 +22,7 @@ export const docsPageSource = (
   file: string,
   source: string
 ): DocsPageSource => {
-  const text = docsPageSourceText(file, source);
+  const text = docsPageSourceText(`${docsContentDirectory}/${file}`, source);
 
   const frontmatter = frontmatterPattern.exec(text);
 

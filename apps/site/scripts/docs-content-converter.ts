@@ -132,26 +132,63 @@ const decodeFrontmatter = (source: string): typeof DocsFrontmatter.Type => {
   );
 };
 
-const stripModuleScope = (body: string) => {
-  const lines: string[] = [];
-  let inFence = false;
+const stripModuleScope = (body: string) =>
+  body
+    .replaceAll(
+      /^[ \t]*import\s+(?:[\s\S]*?\s+from\s+)?["'][^"'\r\n]+["'][^\n]*(?:\n|$)/gmu,
+      ""
+    )
+    .replaceAll(/^export\s[^\n]*(?:\n|$)/gmu, "");
 
-  for (const line of body.split("\n")) {
-    if (/^\s*(?:```|~~~)/u.test(line)) {
-      inFence = !inFence;
-      lines.push(line);
+const mapProse = (body: string, convert: (text: string) => string) => {
+  const chunks: string[] = [];
+  let prose = "";
+  let fence: string | undefined;
+
+  const flush = () => {
+    let cursor = 0;
+
+    for (const code of prose.matchAll(
+      /(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)/gu
+    )) {
+      chunks.push(convert(prose.slice(cursor, code.index)), code[0]);
+      cursor = code.index + code[0].length;
+    }
+
+    chunks.push(convert(prose.slice(cursor)));
+    prose = "";
+  };
+
+  for (const line of body.matchAll(/[^\n]*\n|[^\n]+$/gu)) {
+    const [value] = line;
+    const marker = /^ {0,3}(?<marker>`{3,}|~{3,})/u.exec(value)?.groups?.marker;
+
+    if (fence === undefined && marker !== undefined) {
+      flush();
+      fence = marker;
+    } else if (
+      fence !== undefined &&
+      marker !== undefined &&
+      marker.startsWith(fence.charAt(0)) &&
+      marker.length >= fence.length &&
+      value.trim() === marker
+    ) {
+      chunks.push(value);
+      fence = undefined;
 
       continue;
     }
 
-    if (!inFence && /^(?:import|export)\s/u.test(line)) {
-      continue;
+    if (fence === undefined) {
+      prose += value;
+    } else {
+      chunks.push(value);
     }
-
-    lines.push(line);
   }
 
-  return lines.join("\n");
+  flush();
+
+  return chunks.join("");
 };
 
 const linkButtons = (body: string) =>
@@ -217,11 +254,49 @@ const singleLineComponents = (body: string) => {
 const mdxComments = (body: string) =>
   body.replaceAll(/\{\/\*[\s\S]*?\*\/\}/gu, "");
 
-const tidy = (body: string) =>
+const componentMarkdown = (body: string) =>
   body
-    .replaceAll(/[ \t]+$/gmu, "")
-    .replaceAll(/\n{3,}/gu, "\n\n")
-    .trim();
+    .replaceAll(
+      /(?<opening><Card\b[^>]*>\n)(?<children>[\s\S]*?)(?<closing><\/Card>)/gu,
+      (_match, opening: string, children: string, closing: string) => {
+        const lines = children.split("\n");
+
+        const indents = lines
+          .filter((line) => line.trim() !== "")
+          .map((line) => /^ */u.exec(line)?.[0].length ?? 0);
+
+        const indent = indents.length === 0 ? 0 : Math.min(...indents);
+
+        return `${opening}${lines.map((line) => line.slice(indent)).join("\n")}${closing}`;
+      }
+    )
+    .replaceAll(/\{(?:" "|' ')\}/gu, " ")
+    .replaceAll(/<\/?(?:Tabs|Steps|CardGrid)\b[^>]*>/gu, "\n\n")
+    .replaceAll(
+      /<(?:TabItem|Card)\b(?<attributes>[^>]*)>/gu,
+      (_match, attributes: string) => {
+        const title = /\b(?:label|title)=["'](?<value>.*?)["']/u.exec(
+          attributes
+        )?.groups?.value;
+
+        const href = /\bhref=["'](?<value>.*?)["']/u.exec(attributes)?.groups
+          ?.value;
+
+        if (title === undefined) {
+          return "\n\n";
+        }
+
+        return `\n\n### ${href === undefined ? title : `[${title}](${href})`}\n\n`;
+      }
+    )
+    .replaceAll(/<\/(?:TabItem|Card)>/gu, "\n\n")
+    .replaceAll(/(?<tag><\/?Aside\b[^>]*>)/gu, "\n\n$<tag>\n\n");
+
+const tidy = (body: string) =>
+  body.replaceAll(/[ \t]+$/gmu, "").replaceAll(/\n{3,}/gu, "\n\n");
+
+const frontmatterPattern =
+  /^---[ \t]*\r?\n(?<frontmatter>[\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/u;
 
 export interface ConvertedDocsPage {
   readonly body: string;
@@ -245,9 +320,19 @@ export const convertDocsPage = (
   source: string,
   routePath = "/"
 ): ConvertedDocsPage => {
-  const match = /^---\r?\n(?<frontmatter>[\s\S]*?)\r?\n---\r?\n?/u.exec(source);
+  const match = frontmatterPattern.exec(source);
   const frontmatterSource = match?.groups?.frontmatter ?? "";
-  const rawBody = match === null ? source : source.slice(match[0].length);
+  let rawBody = match === null ? source : source.slice(match[0].length);
+
+  for (
+    let duplicate = frontmatterPattern.exec(rawBody.trimStart());
+    duplicate !== null &&
+    /^(?:title|description):/mu.test(duplicate.groups?.frontmatter ?? "");
+    duplicate = frontmatterPattern.exec(rawBody.trimStart())
+  ) {
+    rawBody = rawBody.trimStart().slice(duplicate[0].length);
+  }
+
   const parsed = decodeFrontmatter(frontmatterSource);
   const title = parsed.title ?? routePath;
 
@@ -256,13 +341,17 @@ export const convertDocsPage = (
       ? stringifyYaml({ title })
       : stringifyYaml({ description: parsed.description, title });
 
-  const body = tidy(
-    singleLineComponents(
-      mdxComments(
-        htmlAttributes(badges(linkButtons(stripModuleScope(rawBody))))
+  const body = mapProse(rawBody, (prose) =>
+    tidy(
+      componentMarkdown(
+        singleLineComponents(
+          mdxComments(
+            htmlAttributes(badges(linkButtons(stripModuleScope(prose))))
+          )
+        )
       )
     )
-  );
+  ).trim();
 
   return {
     body,

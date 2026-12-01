@@ -143,7 +143,7 @@ crons = ["0 8 * * 1-5"]   # 08:00 UTC weekdays
 
 Create `src/index.ts`:
 
-```ts
+```ts nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
 export default {
   async scheduled(_event: ScheduledEvent, env: Env) {
     const today = new Date().toISOString().slice(0, 10);
@@ -200,7 +200,7 @@ Add to `vercel.json`:
 
 Create `pages/api/hypertask-standup.ts` (or `app/api/hypertask-standup/route.ts` for App Router):
 
-```ts
+```ts nocheck="Copied customer example from the live Hypertask docs, not an Effect program."
 export default async function handler(req, res) {
   if (req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
     return res.status(401).end();

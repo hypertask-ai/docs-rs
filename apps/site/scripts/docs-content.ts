@@ -31,7 +31,8 @@ export const docsPageSourceText = (
   sourcePath: string,
   source: string
 ): string =>
-  sourcePath.endsWith(".mdx")
+  sourcePath.endsWith(".mdx") ||
+  sourcePath.startsWith(`${docsContentDirectory}/`)
     ? renderConvertedPage(convertDocsPage(source))
     : source;
 
