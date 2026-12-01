@@ -38,6 +38,8 @@ The sitemap entries come from `docsPageRoutes` and `readChangelog`, including it
 
 On GitHub, `apps/web/test/production-bundle.test.ts` builds production with `SITE_BASE_PATH=/ratstack`, reads the emitted sitemap index and its target from disk, and compares every page location against the independently captured live addresses. The existing development build still checks the root mount.
 
-The worker brief forbids local builds, tests, typechecks, servers and deployment. Only formatting, linting, source inspection and read-only HTTP requests run locally. The production fix remains unverified on Cloudflare until the orchestrator merges and the publish workflow runs its unchanged smoke check.
+The worker brief forbids local builds, tests, typechecks, servers and deployment. Only formatting, linting, source inspection and read-only HTTP requests run locally.
 
-Fault report for the orchestrator's Hypertask Rat Stack board: the previous publish built and uploaded sitemap files with a doubled base path, the starter origin and the partial reader page list. This report was recorded before changing the implementation.
+Local setup faults for the orchestrator: pnpm rejected a linked existing install because its workspace layout differs. Formatting and linting used `--config.verify-deps-before-run=false` with package-level links to the same install, without changing tracked config or running installation. The global commit hook first failed because `pnpm` was not on its PATH. Subsequent commits used the brief's `LEFTHOOK=0` setting to avoid the forbidden local build and test hooks. The production fix remains unverified on Cloudflare until the orchestrator merges and the publish workflow runs its unchanged smoke check.
+
+Fault report for the orchestrator's Hypertask Rat Stack board: the previous publish built and uploaded sitemap files with a doubled base path, the starter origin and the partial reader page list. The worker reported the routing cause before editing code. The orchestrator must file this report because the worker has no board login.

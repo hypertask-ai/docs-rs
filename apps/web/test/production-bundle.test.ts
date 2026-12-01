@@ -48,7 +48,7 @@ const forbiddenModules = [
   "../site/scripts/reader-site-inputs",
 ];
 
-const build = (nodeEnv: "development" | "production") => {
+const build = (nodeEnv: "development" | "production", basePath = "") => {
   const outDir = mkdtempSync(path.join(tmpdir(), "rat-web-bundle-"));
 
   try {
@@ -64,14 +64,14 @@ const build = (nodeEnv: "development" | "production") => {
       {
         cwd: webRoot,
         encoding: "utf-8",
-        env: { ...process.env, NODE_ENV: nodeEnv },
+        env: { ...process.env, NODE_ENV: nodeEnv, SITE_BASE_PATH: basePath },
       }
     );
 
     expect(result.status, result.stderr).toBe(0);
-    expect(readFileSync(path.join(outDir, "index.html"), "utf-8")).toMatch(
-      /<h1(?: [^>]*)?>Hypertask documentation<\/h1>/u
-    );
+    expect(
+      readFileSync(path.join(outDir, basePath, "index.html"), "utf-8")
+    ).toMatch(/<h1(?: [^>]*)?>Hypertask documentation<\/h1>/u);
 
     const contentRoot = path.resolve(webRoot, "../site/dist/content");
 
@@ -84,19 +84,45 @@ const build = (nodeEnv: "development" | "production") => {
     );
 
     expect(readFileSync(path.join(outDir, "_redirects"), "utf-8")).toContain(
-      "/features/desktop /getting-started/apps/ 308"
+      `${basePath}/features/desktop ${basePath}/getting-started/apps/ 308`
     );
 
     const sitemap = readFileSync(path.join(outDir, "sitemap-0.xml"), "utf-8");
+
+    const oldAddresses = Schema.decodeSync(
+      Schema.fromJsonString(
+        Schema.Struct({
+          origin: Schema.String,
+          pages: Schema.Array(Schema.String),
+        })
+      )
+    )(
+      readFileSync(
+        new URL("fixtures/docs-addresses/old-addresses.json", import.meta.url),
+        "utf-8"
+      )
+    );
 
     expect(
       [...sitemap.matchAll(/<loc>(?<location>[^<]+)<\/loc>/gu)].map(
         (match) => match.groups?.location
       )
-    ).toHaveLength(preparedPages.length);
+    ).toEqual(
+      oldAddresses.pages.map(
+        (page) => `${oldAddresses.origin}${basePath}${page}`
+      )
+    );
     expect(
       readFileSync(path.join(outDir, "sitemap-index.xml"), "utf-8")
-    ).toContain("/sitemap-0.xml</loc>");
+    ).toContain(`<loc>${oldAddresses.origin}${basePath}/sitemap-0.xml</loc>`);
+
+    const headers = readFileSync(path.join(outDir, "_headers"), "utf-8");
+
+    for (const file of ["sitemap-index.xml", "sitemap-0.xml"]) {
+      expect(headers).toContain(
+        `${basePath}/${file}\n  Content-Type: application/xml\n`
+      );
+    }
 
     for (const image of manifest.images.filter((asset) =>
       preparedPages.some(
@@ -106,7 +132,10 @@ const build = (nodeEnv: "development" | "production") => {
           (page.page.path !== "/" && asset.startsWith(`${page.page.path}/`))
       )
     )) {
-      expect(readFileSync(path.join(outDir, image.slice(1))), image).toEqual(
+      expect(
+        readFileSync(path.join(outDir, basePath, image.slice(1))),
+        image
+      ).toEqual(
         readFileSync(
           path.join(contentRoot, "assets", manifest.generation, image.slice(1))
         )
@@ -163,7 +192,7 @@ describe("production bundle", () => {
   it(
     "statically renders home and excludes server devtools from browser and Worker output",
     () => {
-      const { sources, strings } = build("production");
+      const { sources, strings } = build("production", "/ratstack");
 
       expect(sources.has("src/entry.server.ts")).toBe(true);
       expect(devtoolsModules(sources)).toEqual([]);
