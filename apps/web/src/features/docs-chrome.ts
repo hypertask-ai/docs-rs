@@ -165,6 +165,7 @@ export const docsHeader = <Message>(
                 h.Class(className(docsChrome.glyph)),
               ]),
               h.span([h.Class(className(docsChrome.wordmark))], ["Hypertask"]),
+              " ",
               h.span([h.Class(className(docsChrome.docsLabel))], ["Docs"]),
             ]
           ),
