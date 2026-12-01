@@ -87,3 +87,28 @@ export const docsFooterText = (html: string): string | null => {
 
   return footer === null ? null : text(footer);
 };
+
+export const docsPaginationLinkTexts = (html: string): readonly string[] => {
+  const document = parseDocument(html);
+
+  const container = DomUtils.findOne(
+    (element) => hasClass(element, "docs-pagination"),
+    document.children
+  );
+
+  if (container === null) {
+    return [];
+  }
+
+  return DomUtils.getElementsByTagName("a", container.children).map((anchor) =>
+    text(anchor)
+  );
+};
+
+export const docsPageLinkHrefs = (html: string): readonly string[] => {
+  const document = parseDocument(html);
+
+  return DomUtils.getElementsByTagName("a", document.children)
+    .map((anchor) => anchor.attribs.href ?? "")
+    .filter((href) => href !== "");
+};

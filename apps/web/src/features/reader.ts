@@ -32,7 +32,7 @@ import { docsPagination } from "./docs-page-end.js";
 import { docsHasContentsList } from "./docs-page-order.js";
 import { docsSearchDialog } from "./docs-search.js";
 import { docsGroupForPath, docsPageMarkdownPath } from "./docs-sidebar.js";
-import { readerFooter, readerNewsCallout } from "./reader-chrome.js";
+import { readerNewsCallout } from "./reader-chrome.js";
 import { readerCopyIcon } from "./reader-copy-icon.js";
 import { renderReaderBlock } from "./reader-document.js";
 import type { SnippetReference } from "./reader-document.js";
@@ -49,7 +49,6 @@ import {
   glossaryRouter,
   homeRouter,
   isWithinSection,
-  learnRouter,
   loreRouter,
   promptsRouter,
   searchRouter,
@@ -89,13 +88,6 @@ const readerBreadcrumb = (path: string, h: HtmlBuilder<ReaderMessage>) => {
 
   return h.a([h.Href(homeRouter())], ["source files"]);
 };
-
-const footerLinksPrompts = (page: ReaderModel["page"]) =>
-  page.status < 400 &&
-  (page.path === homeRouter() ||
-    page.path === learnRouter() ||
-    isWithinSection(loreRouter(), page.path) ||
-    isWithinSection(promptsRouter(), page.path));
 
 export const readerCopyControl = (
   model: Pick<ReaderModel, "clipboardAccess" | "copyPrompts" | "copyStatuses">,
@@ -450,7 +442,6 @@ const readerDocument = (
                 ]
               ),
               ...(pagination === null ? [] : [pagination]),
-              readerFooter(h, footerLinksPrompts(model.page)),
             ]
           ),
           ...(toc === null ? [] : [toc]),

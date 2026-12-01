@@ -95,6 +95,7 @@ it.effect(
 
       expect(logo?.attributes.href).toBe("/");
       expect(logo?.parts).toEqual(["Hypertask", "Docs"]);
+      expect(logo?.text.replaceAll(/\s+/gu, " ")).toBe("Hypertask Docs");
       expect(logo?.attributes.target).toBeUndefined();
       expect(logo?.attributes.rel).toBeUndefined();
       expect(logo?.attributes["aria-label"]).toBeUndefined();

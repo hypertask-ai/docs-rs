@@ -54,6 +54,7 @@ const paginationLink = <Message>(
         [
           direction === "previous" ? "Previous" : "Next",
           h.br([]),
+          " ",
           h.span(
             [
               h.Class(

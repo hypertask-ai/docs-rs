@@ -9,7 +9,9 @@ import { renderToString } from "foldkit/experimental/server";
 import {
   docsContentsItems,
   docsFooterText,
+  docsPageLinkHrefs,
   docsPaginationItems,
+  docsPaginationLinkTexts,
 } from "../../site/test/docs-page-end-items.ts";
 import { init } from "../src/client/reader/init.js";
 import { ReaderFlags } from "../src/client/reader/model.js";
@@ -121,3 +123,47 @@ for (const fixture of fixtures) {
       })
   );
 }
+
+it.effect(
+  "DocsPageEndPaginationText: previous and next read as two words, the direction and the page title, as the old site writes them",
+  () =>
+    Effect.gen(function* paginationText() {
+      for (const fixture of fixtures.filter(
+        (row) => row.pagination.length > 0
+      )) {
+        const html = yield* renderDocsPage(fixture);
+
+        expect(
+          docsPaginationLinkTexts(html),
+          `${fixture.url} previous and next link text`
+        ).toEqual(fixture.pagination.map((row) => `${row.text} ${row.label}`));
+      }
+    })
+);
+
+const templateLinks = new Set([
+  "/learn",
+  "/glossary",
+  "/log",
+  "/resources/peers",
+  "/llms.txt",
+  "/openapi.json",
+  "https://github.com/joelhooks/rat-stack",
+]);
+
+it.effect(
+  "DocsPageEndChrome: the page carries no Rat Stack template links, because the old site has none",
+  () =>
+    Effect.gen(function* chromeLinks() {
+      for (const fixture of fixtures) {
+        const html = yield* renderDocsPage(fixture);
+
+        const hrefs = docsPageLinkHrefs(html);
+
+        expect(
+          hrefs.filter((href) => templateLinks.has(href)),
+          `${fixture.url} template links`
+        ).toEqual([]);
+      }
+    })
+);
