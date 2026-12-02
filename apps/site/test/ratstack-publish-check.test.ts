@@ -10,6 +10,7 @@ import {
   builtHomePageFile,
   cnameInDnsAnswer,
   expectPage,
+  homePageWords,
   publishRouteBypassReason,
   RatstackPublishCheckError,
   requireBasePathAddresses,
@@ -367,3 +368,10 @@ it.effect("requests preview and live HTML for each sampled sitemap page", () =>
     expect(calls).toContain("https://docs.hypertask.ai/features/agents/");
   })
 );
+
+it("reads a Cloudflare-protected email as no page content", () => {
+  const live = `<main><p>The account <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="cbaaa2e6adaeaeafa9aaa8a08ba8b9a4a7aaa9e5a4b9ac">[email&#160;protected]</a> is live and properly configured in production.</p></main>`;
+  const preview = `<main><p>The account <a href="mailto:ai-feedback@crolab.org">ai-feedback@crolab.org</a> is live and properly configured in production.</p></main>`;
+
+  expect(homePageWords(live, preview, true).missing).toEqual([]);
+});
