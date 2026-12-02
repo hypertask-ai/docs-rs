@@ -128,3 +128,51 @@ it("the built changelog entry drops the sidebar and contents list and keeps the 
   expect(measured.mainWidth).toBe(1024);
   expect(measured.entryWidth).toBe(768);
 });
+
+it("the built changelog entry keeps the page actions inside the column and the live 96px band above the footer", async () => {
+  const page = await browser.newPage({
+    viewport: { height: 900, width: 1440 },
+  });
+
+  onTestFinished(() => page.close());
+
+  await page.route("**/*", (route) => route.abort());
+
+  await page.setContent(prepared);
+
+  const measured = await page.evaluate(() => {
+    const actions = document.querySelector(".docs-actions");
+    const main = document.querySelector(".docs-main");
+    const pane = document.querySelector(".docs-pane");
+    const footer = document.querySelector(".docs-footer-note");
+
+    const footerGap =
+      pane === null || footer === null
+        ? null
+        : footer.getBoundingClientRect().top -
+          pane.getBoundingClientRect().bottom -
+          Number(getComputedStyle(footer).marginTop.replace("px", ""));
+
+    const contentToFooter =
+      main === null || footer === null
+        ? null
+        : footer.getBoundingClientRect().top -
+          main.getBoundingClientRect().bottom;
+
+    return {
+      actionsRight:
+        actions === null ? null : actions.getBoundingClientRect().right,
+      contentToFooter,
+      footerGap,
+      mainRight: main === null ? null : main.getBoundingClientRect().right,
+      panePaddingBottom:
+        pane === null ? null : getComputedStyle(pane).paddingBottom,
+    };
+  });
+
+  expect(measured.mainRight).toBe(1232);
+  expect(measured.actionsRight).toBe(measured.mainRight);
+  expect(measured.panePaddingBottom).toBe("96px");
+  expect(measured.footerGap).toBeCloseTo(96, 2);
+  expect(measured.contentToFooter).toBeCloseTo(219, 2);
+});

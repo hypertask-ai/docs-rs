@@ -1242,6 +1242,7 @@ button.docs-action {
 
 .docs-body-no-sidebar {
   display: block;
+  padding-block-end: 96px;
 }
 
 .docs-body-no-sidebar .docs-pane {
@@ -1251,6 +1252,11 @@ button.docs-action {
 .docs-body-no-sidebar .docs-main {
   margin-inline: auto;
   max-width: 1024px;
+}
+
+.docs-body-no-sidebar .docs-actions {
+  margin-inline: auto;
+  max-inline-size: 1024px;
 }
 
 :root:has(.changelog) .docs-main h1 {
