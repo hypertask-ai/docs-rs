@@ -166,10 +166,12 @@ it.each(cases)(
 
     const summary = await page
       .locator("#docs-sidebar summary")
+      .first()
       .evaluate(summaryMetrics);
 
     const caret = await page
       .locator("#docs-sidebar summary svg")
+      .first()
       .evaluate(caretMetrics);
 
     const link = await page
@@ -220,7 +222,11 @@ it.each(cases)(
 
     const kbdBox = await kbd.evaluate(boxMetrics);
 
-    expect(kbdBox.height).toBeCloseTo(15, 2);
+    expect(await kbd.evaluate(styleValue, "display")).toBe(
+      width === 390 ? "none" : "flex"
+    );
+
+    expect(kbdBox.height).toBeCloseTo(width === 390 ? 0 : 15, 2);
   }
 );
 
@@ -248,16 +254,21 @@ it.each(widths)(
   }
 );
 
-it("the built nested list keeps the live zero top margin", async () => {
+it("the built nested list that starts a list item keeps the live zero top margin", async () => {
   const page = await open("rest", 1440);
 
   const margins = await page.evaluate(() =>
     Array.from(
       document.querySelectorAll(".docs-main li > ul, .docs-main li > ol"),
-      (list) => getComputedStyle(list).marginTop
+      (list) => ({
+        marginTop: getComputedStyle(list).marginTop,
+        startsTheItem: list === list.parentElement?.firstElementChild,
+      })
     )
   );
 
-  expect(margins.length).toBeGreaterThan(0);
-  expect(margins.filter((margin) => margin !== "0px")).toEqual([]);
+  const leading = margins.filter(({ startsTheItem }) => startsTheItem);
+
+  expect(leading.length).toBeGreaterThan(0);
+  expect(leading.filter(({ marginTop }) => marginTop !== "0px")).toEqual([]);
 });

@@ -341,7 +341,7 @@ body > .docs-layout {
   padding-inline-start: 40px;
 }
 
-.docs-main li > :is(ul, ol) {
+.docs-main li > :is(ul, ol):first-child {
   margin-top: 0;
 }
 
@@ -826,7 +826,7 @@ body > .docs-layout {
 
 .docs-kbd {
   display: flex;
-  line-height: normal;
+  line-height: 15px;
   padding: 0 6px;
 }
 
