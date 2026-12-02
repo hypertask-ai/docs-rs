@@ -14,6 +14,7 @@ import {
 } from "../client/reader/model.js";
 import type { ReaderModel } from "../client/reader/model.js";
 import { docsHead, docsPageTitleFromDocumentTitle } from "../docs-head.js";
+import { addSiteBasePath } from "../site-base-path.js";
 import { siteBasePath, siteBuilder } from "../site-base.js";
 import {
   docsActions,
@@ -360,7 +361,8 @@ const bibliographyView = (
 const readerDocument = (
   model: ReaderModel,
   h: HtmlBuilder<ReaderMessage>,
-  subview: ReaderSubviewResolver
+  subview: ReaderSubviewResolver,
+  basePath: string
 ): Document => {
   const group = docsGroupForPath(model.page.path);
 
@@ -413,13 +415,17 @@ const readerDocument = (
         [h.Class("docs-body")],
         [
           docsSidebar(model.page.path, h),
-          h.div(
-            [h.Class("docs-pane")],
+          h.main(
+            [
+              h.Class(
+                `${stylex.props(docsChrome.pane).className ?? ""} docs-pane`
+              ),
+            ],
             [
               docsActions(
                 {
                   copyStatus: copyStatusOf(model, pageCopyId),
-                  markdownUrl: `${model.origin}${docsPageMarkdownPath(model.page.path)}`,
+                  markdownUrl: `${model.origin}${addSiteBasePath(basePath, docsPageMarkdownPath(model.page.path))}`,
                   onCopyPage: () => Message.ClickedCopyPage(),
                 },
                 h
@@ -427,7 +433,7 @@ const readerDocument = (
               ...(group === undefined
                 ? []
                 : [h.div([h.Class(kickerClass)], [group.label])]),
-              h.main(
+              h.div(
                 [
                   h.Id(TOP_ANCHOR_ID),
                   h.DataAttribute("path", model.page.path),
@@ -440,13 +446,15 @@ const readerDocument = (
                     onSome: (title) => [readerNewsCallout(title, h)],
                   }),
                   ...(group === undefined ? breadcrumbView(model, h) : []),
-                  ...bodyView(model, h, subview),
+                  ...bodyView(model, h, subview).flatMap(
+                    (node) => [node, " "] as const
+                  ),
                   ...bibliographyView(model, h),
                   ...readerReferences(model, h),
                 ]
               ),
               ...(pagination === null ? [] : [pagination]),
-            ]
+            ].flatMap((node) => [node, " "] as const)
           ),
           ...(toc === null ? [] : [toc]),
         ]
@@ -499,7 +507,8 @@ export const buildReaderViewAt =
     readerDocument(
       model,
       siteBuilder(basePath, h),
-      buildSubviewResolver(subviews)
+      buildSubviewResolver(subviews),
+      basePath
     );
 
 export const buildReaderView = (subviews: Partial<ReaderSubviewViews>) =>

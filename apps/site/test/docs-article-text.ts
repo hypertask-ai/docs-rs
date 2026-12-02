@@ -281,7 +281,10 @@ const visitElement = (
   const heading = level === undefined ? undefined : [];
   const link = element.name === "a" ? [] : undefined;
   const inner: string[][] = [...captures];
-  const block = blockTags.has(element.name);
+
+  const block =
+    blockTags.has(element.name) ||
+    classesOf(element).includes("docs-code-line");
 
   if (heading !== undefined) {
     inner.push(heading);
@@ -322,12 +325,13 @@ const visit: Visit = (state, node, captures, collect) => {
 export const docsArticleOf = (html: string, path: string): DocsArticle => {
   const document = parseDocument(html);
 
-  const main = DomUtils.getElementsByTagName("main", document.children).find(
-    (element) => element.attribs["data-path"] === path
+  const main = DomUtils.findOne(
+    (element) => element.attribs["data-path"] === path,
+    document.children
   );
 
-  if (main === undefined) {
-    throw new Error(`The reader page at ${path} has no main element`);
+  if (main === null) {
+    throw new Error(`The reader page at ${path} has no article body`);
   }
 
   const state: ArticleState = {

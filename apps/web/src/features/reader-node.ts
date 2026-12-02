@@ -89,7 +89,7 @@ export const renderReaderNode = (
                         stylex.props(docsContent.tabList).className ?? ""
                       ),
                     ],
-                    render.tabs.map((tab) =>
+                    render.tabs.flatMap((tab) => [
                       h.li(
                         [h.Role("presentation")],
                         [
@@ -110,27 +110,36 @@ export const renderReaderNode = (
                             ]
                           ),
                         ]
-                      )
-                    )
+                      ),
+                      " ",
+                    ])
                   ),
-                  ...render.tabs.map((tab) =>
+                  " ",
+                  ...render.tabs.flatMap((tab) => [
                     h.section(
                       [
                         ...tab.panel,
                         h.Class("docs-tab"),
                         h.Hidden(!tab.isActive),
                       ],
-                      (panels[tab.index]?.children ?? []).map((child) =>
-                        renderReaderNode(
-                          child,
-                          h,
-                          copyControl,
-                          linkHeadings,
-                          model
+                      (panels[tab.index]?.children ?? [])
+                        .filter(
+                          (child) =>
+                            !ReaderNode.$is("Text")(child) ||
+                            child.value.trim() !== ""
                         )
-                      )
-                    )
-                  ),
+                        .map((child) =>
+                          renderReaderNode(
+                            child,
+                            h,
+                            copyControl,
+                            linkHeadings,
+                            model
+                          )
+                        )
+                    ),
+                    " ",
+                  ]),
                 ]
               ),
           },
@@ -195,15 +204,44 @@ export const renderReaderNode = (
                   ]
                 ),
               ]),
-          ...children.map((child) =>
-            renderReaderNode(
-              child,
-              h,
-              copyControl,
-              linkHeadings && !hasHeadingLink,
-              model
-            )
-          ),
+          ...(linkHeadings &&
+          tag === "code" &&
+          children.every(ReaderNode.$is("Text")) &&
+          children.some((child) => child.value.includes("\n"))
+            ? children
+                .map(nodeText)
+                .join("")
+                .split("\n")
+                .map((line) =>
+                  h.span(
+                    [
+                      h.Class(
+                        `${stylex.props(docsContent.codeLine).className ?? ""} docs-code-line`
+                      ),
+                    ],
+                    [line]
+                  )
+                )
+            : children
+                .filter(
+                  (child) =>
+                    !classes.some((name) =>
+                      ["frame", "interface-cards", "interface-card"].includes(
+                        name
+                      )
+                    ) ||
+                    !ReaderNode.$is("Text")(child) ||
+                    child.value.trim() !== ""
+                )
+                .map((child) =>
+                  renderReaderNode(
+                    child,
+                    h,
+                    copyControl,
+                    linkHeadings && !hasHeadingLink,
+                    model
+                  )
+                )),
         ]
       );
 

@@ -4,6 +4,7 @@ import { modifyFields } from "foldkit/struct";
 
 import { update as updateDocs } from "../../features/app.js";
 import { docsPageMarkdownPath } from "../../features/docs-sidebar.js";
+import { withSiteBasePath } from "../../site-base.js";
 import * as Cafe from "../cafe/index.js";
 import type { AppMessage as DocsMessage } from "../docs/message.js";
 import type { AppModel as DocsModel } from "../docs/model.js";
@@ -147,7 +148,7 @@ export const update = (
           ? {
               commands: [
                 CopyPageMarkdown({
-                  url: `${model.origin}${docsPageMarkdownPath(model.page.path)}`,
+                  url: `${model.origin}${withSiteBasePath(docsPageMarkdownPath(model.page.path))}`,
                 }),
               ],
               model: withCopyStatus(model, pageCopyId, CopyStatus.Copying()),
@@ -171,11 +172,15 @@ export const update = (
       CompletedDocsSearchNavigation: () => ({ model }),
       CompletedMoveFocus: () => ({ model }),
       CompletedWaitBeforeCopyReset: ({ id }) => ({
-        model: CopyStatus.guards.Copied(copyStatusOf(model, id))
-          ? withCopyStatus(model, id, CopyStatus.Idle())
-          : model,
+        model:
+          CopyStatus.guards.Copied(copyStatusOf(model, id)) ||
+          (id === pageCopyId &&
+            CopyStatus.guards.Failed(copyStatusOf(model, id)))
+            ? withCopyStatus(model, id, CopyStatus.Idle())
+            : model,
       }),
       FailedCopyPage: () => ({
+        commands: [WaitBeforeCopyReset({ id: pageCopyId })],
         model: withCopyStatus(model, pageCopyId, CopyStatus.Failed()),
       }),
       FailedCopyReaderText: ({ id }) => ({
