@@ -1259,6 +1259,11 @@ button.docs-action {
   max-inline-size: 1024px;
 }
 
+.docs-body-no-sidebar .docs-kicker {
+  margin-inline: auto;
+  max-width: 1024px;
+}
+
 :root:has(.changelog) .docs-main h1 {
   max-width: 52rem;
   overflow-wrap: anywhere;
@@ -1325,6 +1330,10 @@ button.docs-action {
 
 .changelog-filter select {
   width: 100%;
+}
+
+.changelog-rss {
+  text-decoration: none;
 }
 
 .changelog-count,

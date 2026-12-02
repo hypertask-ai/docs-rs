@@ -3,6 +3,7 @@ import { Runtime } from "foldkit";
 import { installOverlay } from "#devtools-overlay";
 
 import { view } from "../features/reader-subviews-client.js";
+import { bindChangelogFilter } from "./changelog-filter.js";
 import { bindDocsContents } from "./docs-toc.js";
 import { DocumentQueries } from "./docs/queries.js";
 import { bindHelpChat } from "./help-chat.js";
@@ -34,6 +35,8 @@ installOverlay();
 bindHelpChat();
 
 bindDocsContents();
+
+bindChangelogFilter();
 
 bindThemePicker();
 

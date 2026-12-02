@@ -3,8 +3,20 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 import { chromium } from "playwright";
-import type { Browser } from "playwright";
+import type { Browser, Page } from "playwright";
 import { afterAll, beforeAll, expect, it, onTestFinished } from "vitest";
+
+import {
+  changelogCardVisible,
+  changelogCountLabel,
+} from "../src/client/changelog-filter.js";
+
+const rectOf = (page: Page, selector: string) =>
+  page.evaluate(
+    (css) =>
+      document.querySelector(css)?.getBoundingClientRect().toJSON() ?? null,
+    selector
+  );
 
 const entry = "changelog/2026-08-04-agent-mentions-notify-people-3cb83f";
 
@@ -14,6 +26,8 @@ const stylesheetLink =
 let browser: Browser;
 
 let prepared = "";
+
+let preparedIndex = "";
 
 const documentFor = async (html: string) => {
   const hrefs = [...html.matchAll(stylesheetLink)].map(
@@ -71,6 +85,13 @@ beforeAll(async () => {
   prepared = await documentFor(
     await readFile(
       new URL(`../dist/client/${entry}/index.html`, import.meta.url).pathname,
+      "utf-8"
+    )
+  );
+
+  preparedIndex = await documentFor(
+    await readFile(
+      new URL("../dist/client/changelog/index.html", import.meta.url).pathname,
       "utf-8"
     )
   );
@@ -175,4 +196,94 @@ it("the built changelog entry keeps the page actions inside the column and the l
   expect(measured.panePaddingBottom).toBe("96px");
   expect(measured.footerGap).toBeCloseTo(96, 2);
   expect(measured.contentToFooter).toBeCloseTo(219, 2);
+});
+
+it("the built changelog index shows the area filter and its count line", async () => {
+  const page = await browser.newPage({
+    viewport: { height: 900, width: 1440 },
+  });
+
+  onTestFinished(() => page.close());
+
+  await page.route("**/*", (route) => route.abort());
+
+  await page.setContent(preparedIndex);
+
+  const shown = await page.evaluate(() => {
+    const filter = document.querySelector(".changelog-filter");
+    const label = document.querySelector(".changelog-filter label");
+    const select = document.querySelector<HTMLSelectElement>("#area-filter");
+    const count = document.querySelector(".changelog-count");
+    const cards = [...document.querySelectorAll(".changelog-card")];
+
+    return {
+      cardCount: cards.length,
+      countLive: count?.getAttribute("aria-live") ?? null,
+      countRole: count?.getAttribute("role") ?? null,
+      countText: (count?.textContent ?? "").trim(),
+      filterDisplay: filter === null ? null : getComputedStyle(filter).display,
+      labelText: (label?.textContent ?? "").trim(),
+      options:
+        select === null
+          ? []
+          : [...select.options].map((option) =>
+              (option.textContent ?? "").trim()
+            ),
+      taggedCards: cards.filter((card) => Object.hasOwn(card.dataset, "tags"))
+        .length,
+    };
+  });
+
+  expect(shown.filterDisplay).toBe("grid");
+  expect(shown.labelText).toBe("Filter by area");
+  expect(shown.options.at(0)).toBe("All areas");
+  expect(shown.options).toContain("AI Chat");
+  expect(shown.taggedCards).toBe(shown.cardCount);
+  expect(shown.countText).toBe(`${shown.cardCount} updates`);
+  expect(shown.countRole).toBe("status");
+  expect(shown.countLive).toBe("polite");
+});
+
+it("the built changelog index puts the RSS link beside the filter and the kicker on the column", async () => {
+  const page = await browser.newPage({
+    viewport: { height: 900, width: 1440 },
+  });
+
+  onTestFinished(() => page.close());
+
+  await page.route("**/*", (route) => route.abort());
+
+  await page.setContent(preparedIndex);
+
+  const [kicker, main, rss, select] = await Promise.all([
+    rectOf(page, ".docs-kicker"),
+    rectOf(page, ".docs-main"),
+    rectOf(page, ".changelog-rss"),
+    rectOf(page, "#area-filter"),
+  ]);
+
+  expect(kicker).not.toBeNull();
+  expect(main).not.toBeNull();
+  expect(rss).not.toBeNull();
+  expect(select).not.toBeNull();
+
+  expect(select?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(select?.height ?? 0).toBeLessThan(60);
+  expect(rss?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(rss?.height ?? 0).toBeLessThan(60);
+  expect(Math.max(select?.top ?? 0, rss?.top ?? 0)).toBeLessThan(
+    Math.min(select?.bottom ?? 0, rss?.bottom ?? 0)
+  );
+  expect(rss?.left ?? 0).toBeGreaterThan(select?.right ?? 0);
+  expect(rss?.right ?? 0).toBe(1232);
+  expect(kicker?.left).toBe(main?.left);
+  expect(main?.left).toBe(208);
+});
+
+it("the changelog filter counts the cards it keeps and names the chosen area", () => {
+  expect(changelogCardVisible(["Tasks", "Agents"], "")).toBe(true);
+  expect(changelogCardVisible(["Tasks", "Agents"], "Agents")).toBe(true);
+  expect(changelogCardVisible(["Tasks", "Agents"], "Billing")).toBe(false);
+  expect(changelogCountLabel(638, "")).toBe("638 updates");
+  expect(changelogCountLabel(1, "AI Chat")).toBe("1 update in AI Chat");
 });
