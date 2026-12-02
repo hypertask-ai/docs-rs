@@ -14,7 +14,11 @@ import {
   pageCopyId,
 } from "../client/reader/model.js";
 import type { ReaderModel } from "../client/reader/model.js";
-import { docsHead, docsPageTitleFromDocumentTitle } from "../docs-head.js";
+import {
+  docsHead,
+  docsPageKind,
+  docsPageTitleFromDocumentTitle,
+} from "../docs-head.js";
 import { addSiteBasePath } from "../site-base-path.js";
 import { siteBasePath, siteBuilder } from "../site-base.js";
 import {
@@ -359,6 +363,65 @@ const bibliographyView = (
     ],
   });
 
+interface DocsChromeParts {
+  readonly bodyClass: string;
+  readonly breadcrumb: readonly Html[];
+  readonly menu: readonly Html[];
+  readonly mobileToc: readonly Html[];
+  readonly sidebar: readonly Html[];
+  readonly toc: Html | null;
+}
+
+const docsChromeParts = (
+  model: ReaderModel,
+  h: HtmlBuilder<ReaderMessage>
+): DocsChromeParts => {
+  const kind = docsPageKind({
+    path: model.page.path,
+    status: model.page.status,
+  });
+
+  const changelog = kind === "changelog-entry" || kind === "changelog-index";
+
+  return {
+    bodyClass: changelog ? "docs-body docs-body-no-sidebar" : "docs-body",
+    breadcrumb:
+      changelog || docsGroupForPath(model.page.path) !== undefined
+        ? [docsBreadcrumb(model.page.path, model.heading, h)]
+        : [],
+    menu: changelog
+      ? []
+      : [
+          docsMenuButton(
+            model.mobileNav.open,
+            () => Message.ClickedMobileNavToggle(),
+            h
+          ),
+        ],
+    mobileToc: changelog
+      ? []
+      : [
+          docsMobileToc(
+            model,
+            {
+              onEscape: () => Message.PressedEscapeInMobileToc(),
+              onSelect: () => Message.ClickedMobileTocLink(),
+              onToggle: () => Message.ClickedMobileTocToggle(),
+            },
+            h
+          ),
+        ],
+    sidebar: changelog ? [] : [docsSidebar(model.page.path, h)],
+    toc:
+      changelog || !docsHasContentsList(model.page.path)
+        ? null
+        : Option.match(model.references, {
+            onNone: () => null,
+            onSome: (references) => docsToc(references.anchors, h),
+          }),
+  };
+};
+
 const readerDocument = (
   model: ReaderModel,
   h: HtmlBuilder<ReaderMessage>,
@@ -370,24 +433,11 @@ const readerDocument = (
   const docsPage =
     model.page.status === 200 && isDocsPageRoute(model.page.path);
 
-  const toc = docsHasContentsList(model.page.path)
-    ? Option.match(model.references, {
-        onNone: () => null,
-        onSome: (references) => docsToc(references.anchors, h),
-      })
-    : null;
+  const parts = docsChromeParts(model, h);
+
+  const { toc } = parts;
 
   const pagination = docsPagination(model.page.path, h);
-
-  const mobileToc = docsMobileToc(
-    model,
-    {
-      onEscape: () => Message.PressedEscapeInMobileToc(),
-      onSelect: () => Message.ClickedMobileTocLink(),
-      onToggle: () => Message.ClickedMobileTocToggle(),
-    },
-    h
-  );
 
   const shellClass = `${stylex.props(readerStyles.shell).className ?? ""} docs-layout`;
   const kickerClass = `${stylex.props(docsChrome.kicker).className ?? ""} docs-kicker`;
@@ -406,19 +456,13 @@ const readerDocument = (
       docsSkipLink(h),
       docsHeader(model.page.path, h),
       docsSearchDialog(model, h),
-      docsMenuButton(
-        model.mobileNav.open,
-        () => Message.ClickedMobileNavToggle(),
-        h
-      ),
-      ...(mobileToc === null ? [] : [mobileToc]),
-      ...(group === undefined
-        ? []
-        : [docsBreadcrumb(model.page.path, model.heading, h)]),
+      ...parts.menu,
+      ...parts.mobileToc,
+      ...parts.breadcrumb,
       h.div(
-        [h.Class("docs-body")],
+        [h.Class(parts.bodyClass)],
         [
-          docsSidebar(model.page.path, h),
+          ...parts.sidebar,
           (docsPage ? h.main : h.div)(
             [
               h.Class(
