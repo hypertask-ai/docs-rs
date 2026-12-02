@@ -1,10 +1,7 @@
 import { Option } from "effect";
 
-import {
-  DOCS_TOP_ANCHOR_ID,
-  docsReadingLine,
-} from "../features/docs-contents.js";
-import { currentHeadingId } from "../features/docs-reading-position.js";
+import { docsReadingLine } from "../features/docs-contents.js";
+import { keptHeadingId } from "../features/docs-reading-position.js";
 import type { DocsHeadingPosition } from "../features/docs-reading-position.js";
 
 const tocRows = (): readonly HTMLAnchorElement[] => [
@@ -37,21 +34,25 @@ const markCurrent = (current: string): void => {
   }
 };
 
-const syncCurrent = (): void => {
-  markCurrent(
-    Option.getOrElse(
-      currentHeadingId(headingPositions(), docsReadingLine(headerHeight())),
-      () => DOCS_TOP_ANCHOR_ID
-    )
-  );
-};
-
 export const bindDocsContents = (): void => {
   if (document.querySelector("#docs-toc") === null) {
     return;
   }
 
   let frame = 0;
+  let current = Option.none<string>();
+
+  const syncCurrent = (): void => {
+    current = keptHeadingId(
+      current,
+      headingPositions(),
+      docsReadingLine(headerHeight())
+    );
+
+    if (Option.isSome(current)) {
+      markCurrent(current.value);
+    }
+  };
 
   const schedule = (): void => {
     if (frame !== 0) {

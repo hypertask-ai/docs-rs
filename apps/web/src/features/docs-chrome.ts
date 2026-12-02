@@ -549,7 +549,7 @@ export const docsToc = <Message>(
       ),
       h.ul(
         [h.Class(className(docsChrome.groupList))],
-        anchors.map((anchor, index) =>
+        anchors.map((anchor) =>
           h.li(
             [h.Key(anchor.id)],
             [
@@ -557,7 +557,6 @@ export const docsToc = <Message>(
                 [
                   h.Href(`#${anchor.id}`),
                   h.Class(className(docsChrome.tocLink)),
-                  ...(index === 0 ? [h.Attribute("aria-current", "true")] : []),
                 ],
                 [anchor.text]
               ),
