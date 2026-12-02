@@ -1243,3 +1243,249 @@ button.docs-action {
     right: 16px;
   }
 }
+
+.docs-body-no-sidebar {
+  display: block;
+  padding-block-end: 96px;
+}
+
+.docs-body-no-sidebar .docs-pane {
+  padding: 48px 16px 96px;
+}
+
+.docs-body-no-sidebar .docs-main {
+  margin-inline: auto;
+  max-width: 1024px;
+}
+
+.docs-body-no-sidebar .docs-actions {
+  margin-inline: auto;
+  max-inline-size: 1024px;
+}
+
+.docs-body-no-sidebar .docs-kicker {
+  margin-inline: auto;
+  max-width: 1024px;
+}
+
+:root:has(.changelog) .docs-main h1 {
+  max-width: 52rem;
+  overflow-wrap: anywhere;
+}
+
+:root:has(.changelog) a,
+:root:has(.changelog) a:hover,
+:root:has(.changelog) .ht-wordmark {
+  color: #d97757;
+}
+
+:root:has(.changelog) .docs-main a {
+  color: #f4f4f7;
+}
+
+:root:has(.changelog) .docs-section-tabs a[aria-current="page"] {
+  color: #f4f4f7;
+}
+
+.changelog [hidden] {
+  display: none !important;
+}
+
+.changelog {
+  min-width: 0;
+}
+
+.changelog .changelog-intro {
+  color: #a1a1aa;
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.changelog-toolbar {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-block: 1.75rem 1rem;
+}
+
+.changelog-filter {
+  display: grid;
+  gap: 0.4rem;
+  width: min(100%, 18rem);
+}
+
+.changelog-filter label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.changelog-filter select,
+.changelog-rss {
+  background: #0a0a0b;
+  border: 1px solid #222226;
+  border-radius: 0.5rem;
+  color: #a1a1aa;
+  font: inherit;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+}
+
+.changelog-filter select {
+  margin-block-start: 1rem;
+  width: 100%;
+}
+
+.changelog-rss {
+  box-sizing: border-box;
+  flex: none;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.changelog-count,
+.changelog time {
+  color: #a1a1aa;
+  font-size: 0.875rem;
+}
+
+.changelog .changelog-count {
+  color: #a1a1aa;
+  font-size: 0.875rem;
+}
+
+.changelog .changelog-cards {
+  margin-block: 16px 0;
+}
+
+.changelog .changelog-body > :first-child {
+  margin-top: 0;
+}
+
+.changelog-month {
+  margin-block: 2.5rem;
+}
+
+.changelog .changelog-month > h2 {
+  border-bottom: 1px solid #222226;
+  margin-block: 0 1rem;
+  padding-bottom: 0.65rem;
+}
+
+.changelog-cards {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.changelog-card {
+  background: #0a0a0b;
+  border: 1px solid #222226;
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 1.4rem;
+}
+
+.changelog-card:hover {
+  border-color: #8e8e97;
+}
+
+.changelog .changelog-card h3 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+.changelog .changelog-card > *,
+.changelog .changelog-tags,
+.changelog .changelog-tags li {
+  margin: 0;
+}
+
+.changelog .changelog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0;
+}
+
+.changelog .changelog-tags li {
+  background: #111113;
+  border: 1px solid #222226;
+  border-radius: 2rem;
+  color: #f4f4f7;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  padding: 0.2rem 0.55rem;
+}
+
+.changelog .changelog-card p {
+  color: #a1a1aa;
+  line-height: 1.65;
+}
+
+.changelog .changelog-card .changelog-more {
+  font-size: 0.875rem;
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+
+.changelog .changelog-entry {
+  max-width: 48rem;
+}
+
+.changelog .changelog-back {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+}
+
+.changelog .changelog-meta {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.changelog-body {
+  overflow-wrap: anywhere;
+}
+
+.changelog .changelog-body p {
+  line-height: 1.8;
+}
+
+.changelog .changelog-body h2 {
+  margin-block: 1.5em 0;
+}
+
+.changelog :focus-visible {
+  outline: 2px solid #d97757;
+  outline-offset: 4px;
+}
+
+@media (min-width: 72rem) {
+  .docs-body-no-sidebar .docs-pane {
+    padding: 48px 64px 96px;
+  }
+}
+
+@media (max-width: 49.99rem) {
+  .docs-body-no-sidebar .docs-pane {
+    padding: 24px 16px 96px;
+  }
+}
+
+@media (max-width: 50rem) {
+  .changelog-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .changelog-card {
+    padding: 1.15rem;
+  }
+}

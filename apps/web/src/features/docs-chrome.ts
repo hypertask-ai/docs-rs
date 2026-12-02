@@ -208,7 +208,10 @@ export const docsHeader = <Message>(
                 h.Height("26"),
                 h.Class(className(docsChrome.glyph)),
               ]),
-              h.span([h.Class(className(docsChrome.wordmark))], ["Hypertask"]),
+              h.span(
+                [h.Class(`${className(docsChrome.wordmark)} ht-wordmark`)],
+                ["Hypertask"]
+              ),
               " ",
               h.span([h.Class(className(docsChrome.docsLabel))], ["Docs"]),
             ]
@@ -580,7 +583,7 @@ export const docsActions = <Message>(
 
   return h.div(
     [
-      h.Class(className(docsChrome.actions)),
+      h.Class(`${className(docsChrome.actions)} docs-actions`),
       h.DataAttribute("md-url", options.markdownUrl),
     ],
     [
