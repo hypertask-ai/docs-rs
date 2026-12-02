@@ -29,6 +29,12 @@ The capture script saves the full HTML under `.rat/layout/live`. The committed f
 
 During the audit, the live MCP reference changed from schema `743837483c00` with 22 tools to `cea8e0c4373e` with 24 tools. A second capture caught the two new tool sections. Fetch the old docs repository into this clone, without writing its checkout, and copy `src/content/docs/api/tools-reference.mdx` at `22b3f8ed1fa95dd3640020fe0be24b33e231c414`. Reapply the newline-preserving copy conversion and refresh the live fixture. No tool descriptions are authored by hand.
 
+## Final reference fixture refresh
+
+The restored reference already contains all 24 tools from old docs commit `22b3f8ed1fa95dd3640020fe0be24b33e231c414`. Refresh its search-corpus Markdown and its section in the llms-full fixture from that same source. The block fixture already captures the 24-tool page. Preserve the copied page's newline entities and formatting.
+
+The finishing shell cannot find `pnpm` because its PATH omits `/home/valentin/.local/bin`. Report this setup fault before adding that existing directory to this command's PATH. Do not change the shared environment or install another package manager.
+
 ## Focused proof
 
 Run each touched test file separately, without a build or test lifecycle script:
