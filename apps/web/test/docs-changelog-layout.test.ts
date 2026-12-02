@@ -297,7 +297,8 @@ it("the built changelog index puts the RSS link on the same row as the filter", 
   expect(select.height).toBeGreaterThanOrEqual(44);
   expect(select.height).toBeLessThan(60);
   expect(rss.height).toBeGreaterThanOrEqual(44);
-  expect(rss.height).toBeLessThan(60);
+  expect(rss.height).toBeLessThanOrEqual(50);
+  expect(rss.bottom).toBeCloseTo(select.bottom, 2);
   expect(Math.max(select.top, rss.top)).toBeLessThan(
     Math.min(select.bottom, rss.bottom)
   );
