@@ -102,10 +102,8 @@ for (const fixture of fixtures) {
 
         expect(
           contents.filter((item) => item.current).map((item) => item.href),
-          "the first contents row is the current one on a static page"
-        ).toEqual(
-          fixture.contents.length === 0 ? [] : [fixture.contents[0]?.href]
-        );
+          "no static contents row is current until the script reads the page"
+        ).toEqual([]);
 
         expect(
           docsPaginationItems(html),

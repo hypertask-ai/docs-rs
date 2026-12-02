@@ -1,7 +1,8 @@
 import { Option, Stream } from "effect";
 import { Dom, Subscription } from "foldkit";
 
-import { currentHeadingId } from "../../features/docs-reading-position.js";
+import { docsReadingLine } from "../../features/docs-contents.js";
+import { keptHeadingId } from "../../features/docs-reading-position.js";
 import type { DocsHeadingPosition } from "../../features/docs-reading-position.js";
 import * as MotionDemo from "../motion/index.js";
 import { Message } from "./message.js";
@@ -32,12 +33,14 @@ const motion = Subscription.lift(MotionDemo.subscriptions)<
   toParentMessage: (message) => Message.GotMotionMessage({ message }),
 });
 
-const readingThreshold = () =>
-  (document.querySelector(".docs-header")?.getBoundingClientRect().height ??
-    0) +
-  (document.querySelector("#docs-mobile-toc-summary")?.getBoundingClientRect()
-    .height ?? 0) +
-  32;
+const readingLine = () =>
+  docsReadingLine(
+    (document.querySelector(".docs-header")?.getBoundingClientRect().height ??
+      0) +
+      (document
+        .querySelector("#docs-mobile-toc-summary")
+        ?.getBoundingClientRect().height ?? 0)
+  );
 
 const headingPositions = (): readonly DocsHeadingPosition[] =>
   [
@@ -65,20 +68,22 @@ const sameAnchor = (
   });
 
 const readingPosition = () => {
-  let previous = Option.none<string>();
+  let current = Option.none<string>();
+  let emitted = Option.none<string>();
 
   return Dom.streamFromEvent({
-    mapEvent: () =>
-      Message.MeasuredReadingAnchor({
-        id: currentHeadingId(headingPositions(), readingThreshold()),
-      }),
+    mapEvent: () => {
+      current = keptHeadingId(current, headingPositions(), readingLine());
+
+      return Message.MeasuredReadingAnchor({ id: current });
+    },
     options: { passive: true },
     target: () => document,
     type: "scroll",
   }).pipe(
     Stream.filter((message) => {
-      const changed = !sameAnchor(previous, message.id);
-      previous = message.id;
+      const changed = !sameAnchor(emitted, message.id);
+      emitted = message.id;
 
       return changed;
     })

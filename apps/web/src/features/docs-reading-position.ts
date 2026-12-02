@@ -14,3 +14,13 @@ export const currentHeadingId = (
 
   return last === undefined ? Option.none() : Option.some(last.id);
 };
+
+export const keptHeadingId = (
+  previous: Option.Option<string>,
+  headings: readonly DocsHeadingPosition[],
+  threshold: number
+): Option.Option<string> =>
+  Option.match(currentHeadingId(headings, threshold), {
+    onNone: () => previous,
+    onSome: (id) => Option.some(id),
+  });
