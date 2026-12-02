@@ -58,6 +58,8 @@ Treat your API key like a password. It grants full access to your projects and t
 
 Add the Hypertask MCP server to your client's configuration:
 
+<Tabs>
+
 <TabItem label="Claude Code">
 
 Add to your Claude Code MCP settings (`.claude/settings.json` or project-level `.mcp.json`):
@@ -119,6 +121,8 @@ Open **Settings > MCP Servers > Add Server** and configure:
 ```
 
 </TabItem>
+
+</Tabs>
 
 Replace `YOUR_API_KEY` with the token from the previous step.
 

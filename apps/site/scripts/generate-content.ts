@@ -186,6 +186,11 @@ import { writeFileAtomically } from "./write-file-atomically.ts";
 
 const originToken = "__RATSTACK_ORIGIN__";
 
+const exportedOrigin = "https://ratstack.sh";
+
+const withoutOriginToken = (markdown: string) =>
+  markdown.replaceAll(originToken, exportedOrigin);
+
 const repoUrl = "https://github.com/joelhooks/rat-stack";
 
 const repoPathToken =
@@ -3420,14 +3425,16 @@ Follow [ports and adapters](/lore/hexagonal-architecture) for provider boundarie
               `${spec.text}${pageFooterMarkdown(spec.routePath)}`
             );
 
-        const text = docsPage
-          ? docsPageMarkdown({
-              body: bodyMarkdown,
-              description: spec.description,
-              routePath: spec.routePath,
-              title: spec.title,
-            })
-          : renderAgentPage(bodyMarkdown, spec.routePath, spec.title);
+        const text = withoutOriginToken(
+          docsPage
+            ? docsPageMarkdown({
+                body: bodyMarkdown,
+                description: spec.description,
+                routePath: spec.routePath,
+                title: spec.title,
+              })
+            : renderAgentPage(bodyMarkdown, spec.routePath, spec.title)
+        );
 
         return {
           ...contentDates(spec.rawText, spec.sourcePath),
@@ -3470,7 +3477,9 @@ Follow [ports and adapters](/lore/hexagonal-architecture) for provider boundarie
           )
         );
 
-        const text = renderAgentPage(bodyMarkdown, skill.routePath, skill.name);
+        const text = withoutOriginToken(
+          renderAgentPage(bodyMarkdown, skill.routePath, skill.name)
+        );
 
         return {
           ...contentDates(skill.rawText, skill.sourcePath),
@@ -3513,7 +3522,9 @@ Follow [ports and adapters](/lore/hexagonal-architecture) for provider boundarie
           )
         );
 
-        const text = renderAgentPage(bodyMarkdown, lore.routePath, lore.title);
+        const text = withoutOriginToken(
+          renderAgentPage(bodyMarkdown, lore.routePath, lore.title)
+        );
 
         return {
           ...contentDates(lore.rawText, lore.sourcePath),
