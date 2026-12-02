@@ -2,7 +2,7 @@ import { Option, Schema } from "effect";
 
 const CardTags = Schema.fromJsonString(Schema.Array(Schema.String));
 
-const cardTags = (card: Element): readonly string[] =>
+const cardTags = (card: HTMLElement): readonly string[] =>
   Option.getOrElse(
     Schema.decodeUnknownOption(CardTags)(card.dataset.tags ?? ""),
     () => []
