@@ -2,7 +2,8 @@
 import path from "node:path";
 
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+import * as Arbitrary from "effect/Arbitrary";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import {
@@ -374,4 +375,64 @@ it("reads a Cloudflare-protected email as no page content", () => {
   const preview = `<main><p>The account <a href="mailto:ai-feedback@crolab.org">ai-feedback@crolab.org</a> is live and properly configured in production.</p></main>`;
 
   expect(homePageWords(live, preview, true).missing).toEqual([]);
+});
+
+it.prop(
+  "compares quoted code words independently of syntax-highlighting spans",
+  {
+    quote: Arbitrary.schema(Schema.Literals(["'", "''", '"'])),
+    word: Arbitrary.schema(
+      Schema.Literals([
+        "Deciding",
+        "started",
+        "https",
+        "Failed",
+        "urgent",
+        "normal",
+        "Standard",
+        "Updated",
+        "High",
+        "Stopping",
+        "tick",
+        "Content",
+        "Type",
+        "application",
+      ])
+    ),
+  },
+  ({ quote, word }) => {
+    const live = `<main><pre><code><span>${quote}</span><span>${word}</span><span>${quote}</span></code></pre></main>`;
+    const preview = `<main><pre><code>${quote}${word}${quote}</code></pre></main>`;
+
+    expect(homePageWords(live, preview, true)).toEqual({
+      missing: [],
+      total: 1,
+    });
+    expect(homePageWords(preview, live, true)).toEqual({
+      missing: [],
+      total: 1,
+    });
+    expect(homePageWords(live, "<main></main>", true).missing).toEqual([
+      word.toLowerCase(),
+    ]);
+  }
+);
+
+it("preserves internal apostrophes and ignores quoted short words", () => {
+  const live =
+    "<main><code>don't</code> <code>agent's</code> <code>go</code></main>";
+
+  const preview = "<main><code>'don't' 'agent's' 'go' ''''</code></main>";
+
+  expect(homePageWords(live, preview, true)).toEqual({
+    missing: [],
+    total: 2,
+  });
+  expect(homePageWords(preview, live, true)).toEqual({
+    missing: [],
+    total: 2,
+  });
+  expect(
+    homePageWords(live, "<main><code>dont agents</code></main>", true).missing
+  ).toEqual(["don't", "agent's"]);
 });

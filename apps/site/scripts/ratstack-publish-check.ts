@@ -100,7 +100,12 @@ const wordsIn = (html: string, mainOnly = false): readonly string[] => {
   const text = textIn(nodes).toLowerCase();
 
   return [
-    ...new Set(text.split(/[^a-z0-9']+/u).filter((word) => word.length >= 4)),
+    ...new Set(
+      text
+        .split(/[^a-z0-9']+/u)
+        .map((word) => word.replaceAll(/^'+|'+$/gu, ""))
+        .filter((word) => word.length >= 4)
+    ),
   ];
 };
 
