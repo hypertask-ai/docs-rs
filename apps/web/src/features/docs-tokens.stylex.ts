@@ -8,7 +8,8 @@ export const docs = stylex.defineVars({
   border: "#303036",
   contentWidth: "45rem",
   fontMono: "'IBM Plex Mono', monospace",
-  fontSans: "'IBM Plex Sans', sans-serif",
+  fontSans:
+    '"IBM Plex Sans", sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
   fontSerif: "'Newsreader', serif",
   fontSize: "16px",
   fontSizeSmall: "14px",

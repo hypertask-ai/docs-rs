@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
+import { docs } from "./docs-tokens.stylex.js";
 import { reader } from "./tokens.stylex.js";
 
 export const readerStyles = stylex.create({
@@ -10,9 +11,9 @@ export const readerStyles = stylex.create({
   },
   header: { marginBlockEnd: reader.spaceSmall },
   shell: {
-    display: "contents",
-    fontFamily: reader.fontFamily,
-    fontSize: reader.fontSize,
-    lineHeight: reader.lineHeight,
+    display: "block",
+    fontFamily: docs.fontSans,
+    fontSize: docs.fontSize,
+    lineHeight: 1.75,
   },
 });
