@@ -46,7 +46,7 @@ const boxOf = async (page: Page, selector: string): Promise<Box> => {
     return { bottom, height, left, right, top };
   }, selector);
 
-  return found === null ? zeroBox : found;
+  return found ?? zeroBox;
 };
 
 const entry = "changelog/2026-08-04-agent-mentions-notify-people-3cb83f";
