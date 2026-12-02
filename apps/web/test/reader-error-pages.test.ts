@@ -19,8 +19,6 @@ import { ReaderErrorTemplate } from "../src/server/reader-error-template.js";
 import { readerErrorFlags } from "../src/server/reader-error.js";
 import { normalizedNodes } from "./reader-node-normalize.js";
 
-const origin = "https://ratstack.sh";
-
 const footerLinks = (html: string) =>
   [
     ...(/<footer[\s\S]*?<\/footer>/u.exec(html)?.[0] ?? "").matchAll(
@@ -77,6 +75,7 @@ it.effect.prop(
       };
 
       const built = yield* template;
+      const { origin } = built.page;
       const flags = readerErrorFlags(built, page);
       const mischief = renderErrorPage(page, origin, true);
 
@@ -103,9 +102,7 @@ it.effect.prop(
 
       if (page.code === 404) {
         expect(document).toContain("<title>404 | Hypertask Docs</title>");
-        expect(document).toContain(
-          'rel="canonical" href="https://ratstack.sh/404/"'
-        );
+        expect(document).toContain(`rel="canonical" href="${origin}/404/"`);
       } else {
         expect({
           ...documentMetadata("/", document),

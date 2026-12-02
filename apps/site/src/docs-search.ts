@@ -2,7 +2,7 @@ import type {
   DocsSearchIndexData,
   DocsSearchPageData,
 } from "./docs-search-data.js";
-import { stemWord } from "./docs-search-tokens.js";
+import { normalizeWord, stemWord } from "./docs-search-tokens.js";
 
 export interface DocsSearchHit {
   readonly excerpt: string;
@@ -238,7 +238,7 @@ export const searchDocsIndex = (
     .toLowerCase()
     .split(/\s+/u)
     .filter((term) => queryWord.test(term))
-    .map((term) => stemWord(term));
+    .map((term) => stemWord(normalizeWord(term)));
 
   if (terms.length === 0 || index.pages.length === 0) {
     return { matches: [], total: 0 };

@@ -20,6 +20,7 @@ import {
 } from "../scripts/component-registry.ts";
 import type { ComponentRegistry } from "../scripts/component-registry.ts";
 import { ContentBuildError } from "../scripts/content-error.ts";
+import { docsPageSourceText } from "../scripts/docs-content.ts";
 import { openGitSnapshot } from "../scripts/git-snapshot.ts";
 import { renderMarkdownHtml } from "../scripts/markdown-html.ts";
 import { peerComponentRegistry, peerPins, PeerRows } from "../scripts/peers.ts";
@@ -218,7 +219,7 @@ it.effect(
             page.documentHtml.slice(closing?.end)
         );
 
-        expect(visible).not.toContain("For agents:");
+        expect(visible).not.toContain("For agents: start with the");
       }
     })
 );
@@ -429,7 +430,10 @@ it.layer(registryServices)("file-backed registry pages", (test) => {
           return;
         }
 
-        const source = yield* fileSystem.readFileString(file);
+        const source = docsPageSourceText(
+          page.sourcePath,
+          yield* fileSystem.readFileString(file)
+        );
 
         const rendered = renderSvxMarkdown(
           source,

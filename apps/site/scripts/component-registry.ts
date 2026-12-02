@@ -31,6 +31,7 @@ const promptForVariant = (
 };
 
 export interface ComponentInput {
+  readonly id?: string;
   readonly attributes: Readonly<Record<string, string>>;
   readonly children: Root;
   readonly name: string;
@@ -168,6 +169,57 @@ const asideLabels = {
   tip: "Tip",
 } as const;
 
+const phrasingHtml = (nodes: readonly RootContent[]): string =>
+  nodes
+    .map((node): string => {
+      if (node.type === "text") {
+        return escapeHtml(node.value);
+      }
+
+      if (node.type === "html") {
+        return node.value;
+      }
+
+      if (node.type === "inlineCode") {
+        return `<code>${escapeHtml(node.value)}</code>`;
+      }
+
+      if (node.type === "emphasis") {
+        return `<em>${phrasingHtml(node.children)}</em>`;
+      }
+
+      if (node.type === "strong") {
+        return `<strong>${phrasingHtml(node.children)}</strong>`;
+      }
+
+      if (node.type === "delete") {
+        return `<del>${phrasingHtml(node.children)}</del>`;
+      }
+
+      if (node.type === "link") {
+        return `<a href="${escapeHtml(node.url)}">${phrasingHtml(node.children)}</a>`;
+      }
+
+      if (node.type === "image") {
+        return `<img src="${escapeHtml(node.url)}" alt="${escapeHtml(node.alt ?? "")}">`;
+      }
+
+      if (node.type === "break") {
+        return "<br>";
+      }
+
+      throw buildError(
+        "HTML component placement",
+        node.type,
+        violation(
+          "This component requires a Markdown block, not an inline HTML container.",
+          "Inline HTML containers cannot hold the blocks the component emits.",
+          "move the component out of the HTML element onto its own line, with blank lines around it."
+        )
+      );
+    })
+    .join("");
+
 const coreComponents = {
   AgentOnly: {
     agent: componentChildren,
@@ -197,8 +249,9 @@ const coreComponents = {
       return [paragraph(`${label}:`), ...componentChildren(input)];
     },
     human(input) {
-      const { title, type } = Schema.decodeUnknownSync(
+      const { inline, title, type } = Schema.decodeUnknownSync(
         Schema.Struct({
+          inline: Schema.optional(Schema.Literal("true")),
           title: Schema.optional(Schema.String),
           type: Schema.optional(
             Schema.Literals(["note", "tip", "caution", "danger"])
@@ -209,11 +262,30 @@ const coreComponents = {
       const kind = type ?? "note";
       const label = title ?? asideLabels[kind];
 
+      if (inline === "true") {
+        return [
+          html(
+            `<aside class="docs-aside docs-aside--${kind}"><p class="docs-aside-title docs-aside-title--${kind}">${escapeHtml(label)}</p><div class="docs-aside-content docs-aside-content--${kind}">${phrasingHtml(componentChildren({ ...input, placement: "inline" }))}</div></aside>`
+          ),
+        ];
+      }
+
+      const children = componentChildren(input);
+
       return [
         html(`<aside class="docs-aside docs-aside--${kind}">`),
-        html(`<p class="docs-aside-title">${escapeHtml(label)}</p>`),
-        ...componentChildren(input),
-        html("</aside>"),
+        html(
+          `<p class="docs-aside-title docs-aside-title--${kind}">${escapeHtml(label)}</p>`
+        ),
+        html(`<div class="docs-aside-content docs-aside-content--${kind}">`),
+        ...children.map((child, index) =>
+          child.type === "paragraph"
+            ? html(
+                `<p class="docs-aside-paragraph${index > 0 ? " docs-aside-paragraph--following" : ""}${kind === "note" && index === 0 ? " docs-aside-lead" : ""}">${phrasingHtml(child.children)}</p>`
+              )
+            : child
+        ),
+        html("</div></aside>"),
       ];
     },
   },
@@ -413,13 +485,13 @@ const coreComponents = {
       return [
         html('<div class="docs-link-card">'),
         html(
-          `<p class="docs-link-card-title"><a href="${escapeHtml(href)}">${escapeHtml(title)}</a></p>`
+          `<div class="docs-link-card-title"><a href="${escapeHtml(href)}">${escapeHtml(title)}</a></div>`
         ),
         ...(description === undefined
           ? []
           : [
               html(
-                `<p class="docs-link-card-description">${escapeHtml(description)}</p>`
+                `<div class="docs-link-card-description">${escapeHtml(description)}</div>`
               ),
             ]),
         html("</div>"),
@@ -510,8 +582,7 @@ const coreComponents = {
       )(input.attributes);
 
       return [
-        html(`<section class="docs-tab" aria-label="${escapeHtml(label)}">`),
-        html(`<p class="docs-tab-label">${escapeHtml(label)}</p>`),
+        html(`<section class="docs-tab" data-label="${escapeHtml(label)}">`),
         ...componentChildren(input),
         html("</section>"),
       ];
@@ -519,11 +590,46 @@ const coreComponents = {
   },
   Tabs: {
     agent: componentChildren,
-    human: (input) => [
-      html('<div class="docs-tabs">'),
-      ...componentChildren(input),
-      html("</div>"),
-    ],
+    human(input) {
+      const id = input.id ?? "docs-tabs";
+      const panels = componentChildren(input);
+
+      const labels = panels.flatMap((node) =>
+        node.type === "html"
+          ? htmlTokens(node.value).flatMap((token) =>
+              token.kind === "open" &&
+              token.name === "section" &&
+              token.attributes.class === "docs-tab"
+                ? [token.attributes["data-label"] ?? ""]
+                : []
+            )
+          : []
+      );
+
+      let index = 0;
+
+      return [
+        html(
+          `<div class="docs-tabs" id="${id}"><ul role="tablist" aria-label="Options">${labels.map((label, i) => `<li role="presentation"><a role="tab" id="${id}-tab-${i}" href="#${id}-panel-${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${escapeHtml(label)}</a></li>`).join("")}</ul>`
+        ),
+        ...panels.map((node) => {
+          if (
+            node.type !== "html" ||
+            !node.value.startsWith('<section class="docs-tab"')
+          ) {
+            return node;
+          }
+
+          const i = index;
+          index += 1;
+
+          return html(
+            `<section class="docs-tab" data-label="${escapeHtml(labels[i] ?? "")}" id="${id}-panel-${i}" role="tabpanel" aria-labelledby="${id}-tab-${i}"${i === 0 ? ' tabindex="0"' : ' hidden=""'}>`
+          );
+        }),
+        html("</div>"),
+      ];
+    },
   },
 } satisfies ComponentRegistry;
 
@@ -612,57 +718,6 @@ interface ComponentRange {
   readonly name: string;
   readonly start: number;
 }
-
-const phrasingHtml = (nodes: readonly RootContent[]): string =>
-  nodes
-    .map((node): string => {
-      if (node.type === "text") {
-        return escapeHtml(node.value);
-      }
-
-      if (node.type === "html") {
-        return node.value;
-      }
-
-      if (node.type === "inlineCode") {
-        return `<code>${escapeHtml(node.value)}</code>`;
-      }
-
-      if (node.type === "emphasis") {
-        return `<em>${phrasingHtml(node.children)}</em>`;
-      }
-
-      if (node.type === "strong") {
-        return `<strong>${phrasingHtml(node.children)}</strong>`;
-      }
-
-      if (node.type === "delete") {
-        return `<del>${phrasingHtml(node.children)}</del>`;
-      }
-
-      if (node.type === "link") {
-        return `<a href="${escapeHtml(node.url)}">${phrasingHtml(node.children)}</a>`;
-      }
-
-      if (node.type === "image") {
-        return `<img src="${escapeHtml(node.url)}" alt="${escapeHtml(node.alt ?? "")}">`;
-      }
-
-      if (node.type === "break") {
-        return "<br>";
-      }
-
-      throw buildError(
-        "HTML component placement",
-        node.type,
-        violation(
-          "This component requires a Markdown block, not an inline HTML container.",
-          "Inline HTML containers cannot hold the blocks the component emits.",
-          "move the component out of the HTML element onto its own line, with blank lines around it."
-        )
-      );
-    })
-    .join("");
 
 const hasOpenHtmlContainer = (prefix: string): boolean => {
   const stack: string[] = [];
@@ -1006,6 +1061,7 @@ export const transformComponentMarkdown = (
           {
             attributes: range.attributes,
             children,
+            id: `docs-component-${range.start}`,
             name: range.name,
             placement: parent.type === "paragraph" ? "inline" : "block",
           },

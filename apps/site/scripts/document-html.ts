@@ -76,7 +76,7 @@ export const renderDocumentShell = (shell: DocumentShell) => {
     ` ${meta("property", "og:title", shell.title)}`,
     ` ${meta("property", "og:description", shell.description)}`,
     ` ${meta("property", "og:url", canonicalUrl)}`,
-    ` ${meta("property", "og:site_name", "ratstack.sh")}`,
+    ` ${meta("property", "og:site_name", "Hypertask Docs")}`,
     ` ${meta("property", "og:image", shell.ogImageUrl)}`,
     ` ${meta("property", "og:image:width", "1200")}`,
     ` ${meta("property", "og:image:height", "630")}`,

@@ -1,0 +1,53 @@
+import * as stylex from "@stylexjs/stylex";
+
+import { docs } from "./docs-tokens.stylex.js";
+
+export const docsContent = stylex.create({
+  asideContent: { marginTop: "8px" },
+  asideContentNote: { display: "inline", marginTop: 0 },
+  asideIcon: { flexShrink: 0, height: "1em", width: "1em" },
+  asideLead: { display: "inline" },
+  asideParagraph: { margin: 0 },
+  asideParagraphFollowing: { marginTop: "16px" },
+  asideTitle: {
+    alignItems: "center",
+    display: "flex",
+    fontSize: "18px",
+    fontWeight: 600,
+    gap: "8px",
+    lineHeight: "21.6px",
+    margin: 0,
+  },
+  asideTitleCaution: { color: "hsl(41, 82%, 87%)" },
+  asideTitleDanger: { color: "hsl(339, 82%, 87%)" },
+  asideTitleNote: {
+    color: docs.accent,
+    display: "inline",
+    fontSize: "14px",
+    fontWeight: 500,
+    lineHeight: "16.8px",
+    marginRight: "8px",
+  },
+  asideTitleTip: { color: "hsl(281, 82%, 89%)" },
+  tab: {
+    backgroundColor: "transparent",
+    borderBottomColor: "transparent",
+    borderBottomStyle: "solid",
+    borderBottomWidth: "2px",
+    borderLeftWidth: 0,
+    borderRightWidth: 0,
+    borderTopWidth: 0,
+    color: docs.text,
+    cursor: "pointer",
+    display: "block",
+    flexShrink: 0,
+    fontFamily: "inherit",
+    fontSize: "inherit",
+    fontWeight: 500,
+    lineHeight: "inherit",
+    padding: "8px 0",
+    whiteSpace: "nowrap",
+  },
+  tabActive: { borderBottomColor: docs.accent, color: docs.textStrong },
+  tabList: { overflowX: "auto", scrollbarWidth: "none" },
+});

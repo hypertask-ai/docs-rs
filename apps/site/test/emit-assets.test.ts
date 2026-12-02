@@ -1,8 +1,10 @@
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
+import { changelogMarkdownText } from "@hypertask-docs/core/changelog";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 
+import { readChangelog } from "../scripts/changelog-content.ts";
 import { ContentAssetManifest, emitAssets } from "../scripts/emit-assets.ts";
 import { buildWorkshop } from "../scripts/tokenmaxx-workshop.ts";
 import { mischiefRoutes } from "../src/app.js";
@@ -45,8 +47,14 @@ it.effect(
         path.resolve(import.meta.dirname, "../../..")
       );
 
+      const changelog = yield* readChangelog(
+        path.resolve(import.meta.dirname, "../../..")
+      );
+
       expect(manifest.pages.map((page) => page.route).toSorted()).toEqual(
         [
+          "/changelog",
+          ...changelog.map((entry) => `/changelog/${entry.id}`),
           "/lore",
           "/prompts",
           "/news",
@@ -146,11 +154,24 @@ it.effect(
               expect(manifest.images, page.route).toContain(imagePath);
               expect(html).not.toMatch(svxLink);
               expect(body).not.toMatch(svxLink);
-              expect(response.status).toBe(200);
+              expect(response.status, page.route).toBe(200);
               expect(body).toBe(
                 expected.replaceAll(originToken, "https://ratstack.sh")
               );
             }
+
+            const feed = yield* Effect.promise(
+              handler.bind(
+                undefined,
+                new Request("https://ratstack.sh/changelog.md"),
+                undefined
+              )
+            );
+
+            expect(feed.status).toBe(200);
+            expect(yield* Effect.promise(feed.text.bind(feed))).toBe(
+              changelogMarkdownText(changelog)
+            );
 
             for (const page of manifest.pages.filter((entry) =>
               entry.route.startsWith("/resources/")

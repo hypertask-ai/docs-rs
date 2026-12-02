@@ -1,13 +1,22 @@
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Console, Effect, FileSystem, Option, Path, Schema } from "effect";
+import {
+  Array,
+  Console,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  Schema,
+} from "effect";
 import type { PlatformError } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import * as Layer from "effect/Layer";
-import { ElementType, parseDocument } from "htmlparser2";
+import { DomUtils, ElementType, parseDocument } from "htmlparser2";
 
 import {
   docsPublishHost,
   docsPublishZoneName,
+  docsSitemapPath,
 } from "../../web/src/docs-addresses.ts";
 import { normalizeSiteBasePath } from "../../web/src/site-base-path.ts";
 
@@ -73,8 +82,16 @@ const textIn = (nodes: HtmlChildren): string =>
     })
     .join(" ");
 
-const wordsIn = (html: string): readonly string[] => {
-  const text = textIn(parseDocument(html).children).toLowerCase();
+const wordsIn = (html: string, mainOnly = false): readonly string[] => {
+  const document = parseDocument(html);
+
+  const nodes = mainOnly
+    ? DomUtils.getElementsByTagName("main", document.children).flatMap(
+        (main) => main.children
+      )
+    : document.children;
+
+  const text = textIn(nodes).toLowerCase();
 
   return [
     ...new Set(text.split(/[^a-z0-9']+/u).filter((word) => word.length >= 4)),
@@ -86,9 +103,13 @@ interface HomePageWords {
   readonly total: number;
 }
 
-const homePageWords = (oldHtml: string, newHtml: string): HomePageWords => {
-  const oldWords = wordsIn(oldHtml);
-  const newWords = new Set(wordsIn(newHtml));
+const homePageWords = (
+  oldHtml: string,
+  newHtml: string,
+  mainOnly = false
+): HomePageWords => {
+  const oldWords = wordsIn(oldHtml, mainOnly);
+  const newWords = new Set(wordsIn(newHtml, mainOnly));
 
   return {
     missing: oldWords.filter((word) => !newWords.has(word)),
@@ -258,31 +279,6 @@ const builtFiles = Effect.fn("ratstackPublishCheck.builtFiles")(
   }
 );
 
-const auditBuiltSite = Effect.gen(function* auditBuiltSite() {
-  const basePath = siteBasePath();
-
-  if (basePath === "") {
-    return yield* new RatstackPublishCheckError({
-      reason:
-        "SITE_BASE_PATH is empty, so there is no base path to audit. Fix: set SITE_BASE_PATH to /ratstack before building the site that this check reads.",
-    });
-  }
-
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = path.resolve(import.meta.dirname, "../../..");
-  const files = yield* builtFiles(root, builtSiteDirectory);
-  const built: BuiltFile[] = [];
-
-  for (const file of files) {
-    built.push({ file, text: yield* fs.readFileString(`${root}/${file}`) });
-  }
-
-  yield* requireBasePathAddresses(basePath, built);
-
-  return files.length;
-});
-
 const get = Effect.fn("ratstackPublishCheck.get")(function* getAddress(
   url: string
 ) {
@@ -369,22 +365,194 @@ export const expectPage = (
     return response;
   });
 
-const prefixedAddresses = (
+export const sitemapPageAddresses = (
   basePath: string,
-  html: string
-): readonly string[] => [
-  ...new Set(
-    [...html.matchAll(/href="(?<href>[^"]*)"/gu)].flatMap((match) => {
-      const href = match.groups?.href ?? "";
-      const path = addressPath(href);
+  xml: string
+): readonly string[] => {
+  const document = parseDocument(xml, { xmlMode: true });
 
-      return path.startsWith(`${basePath}/`) &&
-        !path.startsWith(`${basePath}/search`)
-        ? [path]
-        : [];
-    })
-  ),
-];
+  return [
+    ...new Set(
+      DomUtils.getElementsByTagName("loc", document.children).flatMap(
+        (node) => {
+          const address = DomUtils.textContent(node).trim();
+
+          if (!URL.canParse(address)) {
+            return [];
+          }
+
+          const url = new URL(address);
+
+          return url.origin === docsOrigin &&
+            url.pathname.startsWith(`${basePath}/`)
+            ? [url.pathname]
+            : [];
+        }
+      )
+    ),
+  ].toSorted();
+};
+
+export const sitemapSampleAddresses = (
+  basePath: string,
+  xml: string
+): readonly string[] => {
+  const addresses = sitemapPageAddresses(basePath, xml);
+
+  const sections = Array.groupBy(
+    addresses,
+    (address) => address.slice(basePath.length + 1).split("/")[0] ?? ""
+  );
+
+  const entries = addresses.filter(
+    (address) =>
+      address.startsWith(`${basePath}/changelog/`) &&
+      address !== `${basePath}/changelog/`
+  );
+
+  return [
+    ...new Set([
+      ...Object.values(sections).flatMap((section) => section.slice(0, 1)),
+      ...[
+        entries.at(0),
+        entries.at(Math.floor(entries.length / 2)),
+        entries.at(-1),
+      ].filter((address) => address !== undefined),
+    ]),
+  ];
+};
+
+export const requireBuiltSitemapPages = Effect.fn(
+  "ratstackPublishCheck.requireBuiltSitemapPages"
+)(function* requireBuiltSitemapPages(
+  basePath: string,
+  xml: string,
+  files: readonly BuiltFile[]
+) {
+  const addresses = sitemapPageAddresses(basePath, xml);
+
+  const htmlFiles = new Map(
+    files.map((file) => [
+      file.file.replace(`${builtSiteDirectory}/`, ""),
+      file.text,
+    ])
+  );
+
+  const missing = addresses.filter((address) => {
+    const html = htmlFiles.get(`${address.replace(/^\//u, "")}index.html`);
+
+    return (
+      html === undefined ||
+      titleOf(html) === "" ||
+      titleOf(html).startsWith("404 |")
+    );
+  });
+
+  if (addresses.length === 0 || missing.length > 0) {
+    return yield* new RatstackPublishCheckError({
+      reason: `The sitemap lists ${addresses.length} pages but ${missing.length} have no built HTML page: ${missing.join(", ")}. Missing pages would answer 404 after upload. Fix: include every sitemap page in the content manifest and reader prerender inputs before publishing.`,
+    });
+  }
+
+  return yield* Console.log(
+    `Every sitemap address has built HTML: ${addresses.length} pages`
+  );
+});
+
+export const verifySitemapPages = Effect.fn(
+  "ratstackPublishCheck.verifySitemapPages"
+)(function* verifySitemapPages(basePath: string, xml: string) {
+  const addresses = sitemapSampleAddresses(basePath, xml);
+
+  if (addresses.length < 3) {
+    return yield* new RatstackPublishCheckError({
+      reason: `The sitemap supplies only ${addresses.length} sample pages. Assets cannot prove that documentation pages work. Fix: publish a sitemap with the documentation pages under ${basePath}.`,
+    });
+  }
+
+  for (const address of addresses) {
+    const url = `${docsOrigin}${address}`;
+    const response = yield* get(url);
+
+    yield* expectPage(url, response);
+
+    const live = yield* get(`${docsOrigin}${address.slice(basePath.length)}`);
+    const title = titleOf(response.body);
+
+    if (
+      !isHtmlResponse(response.headers) ||
+      live.status !== 200 ||
+      title === "" ||
+      title !== titleOf(live.body)
+    ) {
+      return yield* new RatstackPublishCheckError({
+        reason: `${url} does not serve the live page title '${titleOf(live.body)}' as HTML (preview title '${title}', live status ${live.status}). Fix: rebuild this sitemap page from its live source and include it in the Worker assets.`,
+      });
+    }
+
+    const previewDocument = parseDocument(response.body);
+    const liveDocument = parseDocument(live.body);
+
+    const canonical = DomUtils.getElementsByTagName(
+      "link",
+      previewDocument.children
+    ).find((link) => link.attribs.rel === "canonical")?.attribs.href;
+
+    const liveCanonical = DomUtils.getElementsByTagName(
+      "link",
+      liveDocument.children
+    ).find((link) => link.attribs.rel === "canonical")?.attribs.href;
+
+    const comparison = homePageWords(live.body, response.body, true);
+
+    if (
+      canonical !== `${docsOrigin}${address.slice(basePath.length)}` ||
+      canonical !== liveCanonical ||
+      comparison.total === 0 ||
+      comparison.missing.length > 0
+    ) {
+      return yield* new RatstackPublishCheckError({
+        reason: `${url} differs from the live page: canonical '${canonical ?? "missing"}', ${comparison.missing.length} missing content words (${comparison.missing.slice(0, 12).join(", ")}). Fix: preserve the live canonical and page content in the reader output.`,
+      });
+    }
+
+    yield* Console.log(
+      `${url} answers 200 HTML with the live title '${title}', canonical and content words`
+    );
+  }
+
+  return addresses.length;
+});
+
+const auditBuiltSite = Effect.gen(function* auditBuiltSite() {
+  const basePath = siteBasePath();
+
+  if (basePath === "") {
+    return yield* new RatstackPublishCheckError({
+      reason:
+        "SITE_BASE_PATH is empty, so there is no base path to audit. Fix: set SITE_BASE_PATH to /ratstack before building the site that this check reads.",
+    });
+  }
+
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const files = yield* builtFiles(root, builtSiteDirectory);
+  const built: BuiltFile[] = [];
+
+  for (const file of files) {
+    built.push({ file, text: yield* fs.readFileString(`${root}/${file}`) });
+  }
+
+  yield* requireBasePathAddresses(basePath, built);
+  yield* requireBuiltSitemapPages(
+    basePath,
+    yield* fs.readFileString(`${root}/${builtSiteDirectory}${docsSitemapPath}`),
+    built
+  );
+
+  return files.length;
+});
 
 const builtHomePage = Effect.fn("ratstackPublishCheck.builtHomePage")(
   function* builtHomePage(basePath: string) {
@@ -447,31 +615,18 @@ const verifyDeployedSite = Effect.fn("ratstackPublishCheck.verify")(
       homePageWords(old.body, homeResponse.body)
     );
 
-    const addresses = prefixedAddresses(basePath, homeResponse.body).slice(
-      0,
-      3
-    );
+    const sitemapUrl = `${docsOrigin}${basePath}${docsSitemapPath}`;
+    const sitemap = yield* get(sitemapUrl);
 
-    if (addresses.length < 3) {
-      return yield* new RatstackPublishCheckError({
-        reason: `${home} links only ${addresses.length} page(s) under ${basePath}, so three more addresses cannot be proved. Fix: check that the home page renders its navigation through the site's base path builder.`,
-      });
-    }
+    yield* expectPage(sitemapUrl, sitemap);
 
-    for (const address of addresses) {
-      const url = `${docsOrigin}${address}`;
-      const response = yield* get(url);
-
-      yield* expectPage(url, response);
-
-      yield* Console.log(`${url} answers 200`);
-    }
+    const count = yield* verifySitemapPages(basePath, sitemap.body);
 
     yield* Console.log(
-      `Smoke check passed: the old site is unchanged and ${1 + addresses.length} addresses under ${basePath} answer 200 with noindex`
+      `Smoke check passed: the old site is unchanged and ${1 + count} addresses under ${basePath} answer 200 with noindex`
     );
 
-    return addresses.length;
+    return count;
   }
 );
 

@@ -71,8 +71,8 @@ export const copyPrompts = {
     showText: true,
     text: [
       "Turn on rat-stack learn mode for me.",
-      `1. Connect to the rat-stack MCP server at https://ratstack.sh/mcp. Use ${learnDeckContract.name} and ${learnCardContract.name} to read the public concept deck.`,
-      "2. Read https://ratstack.sh/skills/learn and follow it in this session only. Do not install skills or write them to any skills folder.",
+      `1. Connect to the rat-stack MCP server at __RATSTACK_ORIGIN__/mcp. Use ${learnDeckContract.name} and ${learnCardContract.name} to read the public concept deck.`,
+      "2. Read __RATSTACK_ORIGIN__/skills/learn and follow it in this session only. Do not install skills or write them to any skills folder.",
       `3. Keep my progress and display preferences local in ~/.rat-learn/. Use the local ${learnNextContract.name}, ${learnRecordContract.name}, ${learnPreferencesContract.name} and ${learnSetPreferencesContract.name} tools from a fresh rat-stack clone, as the skill says. Never pull over my uncommitted changes.`,
       "4. Never send my code, file paths, names, repository names, or prompts.",
       "5. Then show me the first concept right away. When I later say learn mode on or next concept, show the next one. Keep questions off unless I turn them on. Stop when I say learn mode off.",

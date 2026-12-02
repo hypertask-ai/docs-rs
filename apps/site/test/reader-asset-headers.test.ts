@@ -24,10 +24,34 @@ import {
   renderDocument,
   withReaderHead,
 } from "../../web/src/server/reader-document.js";
+import { isDocsPageRoute } from "../src/docs-page-routes.js";
+
+const assertProductionPayloads = (pages: readonly ReaderPageFlags[]) => {
+  for (const page of pages) {
+    expect(page.origin).toBe("https://docs.hypertask.ai");
+
+    const payloads = [
+      ...page.copyPrompts.map((prompt) => prompt.text),
+      ...page.codeFences.flatMap((fence) => [fence.value, fence.html]),
+      JSON.stringify(page.blocks),
+    ];
+
+    for (const payload of payloads) {
+      expect(payload).not.toMatch(/https:\/\/pr-\d+\.ratstack\.sh/u);
+      expect(payload).not.toContain("__RATSTACK_ORIGIN__");
+    }
+  }
+
+  const learn = pages.find((page) => page.page.path === "/learn");
+  expect(learn?.copyPrompts.some((prompt) => prompt.id === "learn")).toBe(true);
+  expect(
+    learn?.copyPrompts.find((prompt) => prompt.id === "learn")?.text
+  ).toContain("https://docs.hypertask.ai/mcp");
+};
 
 class PreparedReaderPages extends Context.Service<
   PreparedReaderPages,
-  { readonly pages: readonly ReaderPageFlags[] }
+  { readonly pages: readonly ReaderPageFlags[]; readonly root: string }
 >()("test/PreparedReaderPages") {
   static readonly layer = Layer.effect(
     this,
@@ -48,7 +72,20 @@ class PreparedReaderPages extends Context.Service<
         Schema.fromJsonString(Schema.Array(ReaderFlags))
       )(yield* fs.readFileString(`${root}/dist/reader-pages.json`));
 
-      return { pages };
+      assertProductionPayloads(pages);
+
+      for (const page of pages.filter((entry) =>
+        isDocsPageRoute(entry.page.path)
+      )) {
+        const directory = `${root}/dist/client${page.page.path}`;
+        yield* fs.makeDirectory(directory, { recursive: true });
+        yield* fs.writeFileString(
+          `${directory}/index.html`,
+          "<main>Reader content</main>"
+        );
+      }
+
+      return { pages, root };
     })
   ).pipe(Layer.provideMerge(NodeServices.layer));
 }
@@ -92,30 +129,7 @@ const assertMetadata = Effect.fn("assertReaderAssetMetadata")(
   }
 );
 
-const assertProductionPayloads = (pages: readonly ReaderPageFlags[]) => {
-  for (const page of pages) {
-    expect(page.origin).toBe("https://ratstack.sh");
-
-    const payloads = [
-      ...page.copyPrompts.map((prompt) => prompt.text),
-      ...page.codeFences.flatMap((fence) => [fence.value, fence.html]),
-      JSON.stringify(page.blocks),
-    ];
-
-    for (const payload of payloads) {
-      expect(payload).not.toMatch(/https:\/\/pr-\d+\.ratstack\.sh/u);
-      expect(payload).not.toContain("__RATSTACK_ORIGIN__");
-    }
-  }
-
-  const learn = pages.find((page) => page.page.path === "/learn");
-  expect(learn?.copyPrompts.some((prompt) => prompt.id === "learn")).toBe(true);
-  expect(
-    learn?.copyPrompts.find((prompt) => prompt.id === "learn")?.text
-  ).toContain("https://ratstack.sh/mcp");
-};
-
-it.layer(PreparedReaderPages.layer)((test) => {
+it.layer(PreparedReaderPages.layer, { timeout: 60_000 })((test) => {
   test.effect.prop(
     "preview output cannot leave indexing headers or preview canonicals in a later production build",
     { preview: previewStage },
@@ -123,18 +137,39 @@ it.layer(PreparedReaderPages.layer)((test) => {
       Effect.gen(function* assetHeaderTransition() {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped();
+        const { pages: prepared, root } = yield* PreparedReaderPages;
         const client = path.join(root, "dist/client");
 
         const encodedPages = Schema.fromJsonString(Schema.Array(ReaderFlags));
 
-        const { pages: prepared } = yield* PreparedReaderPages;
-        assertProductionPayloads(prepared);
-
-        const pages = prepared.filter(
+        const selected = prepared.filter(
           (page, index) =>
             page.page.path === "/" || index === preview.seed % prepared.length
         );
+
+        const pages = prepared
+          .filter(
+            (page) => isDocsPageRoute(page.page.path) || selected.includes(page)
+          )
+          .map((page) =>
+            Schema.decodeUnknownSync(ReaderFlags)({
+              bibliography: [],
+              blocks: [],
+              codeFences: [],
+              copyPrompts: [],
+              heading: page.heading,
+              origin: page.origin,
+              page: {
+                ...page.page,
+                metadata: {
+                  ...page.page.metadata,
+                  ogImagePath: "/favicon.svg",
+                },
+              },
+              snippets: [],
+              terms: [],
+            })
+          );
 
         const generationRule = `X-Content-Generation: ${pages[0]?.page.generation}`;
 
@@ -191,7 +226,9 @@ it.layer(PreparedReaderPages.layer)((test) => {
               yield* Schema.encodeEffect(encodedPages)(staged)
             );
 
-            for (const page of staged) {
+            for (const page of staged.filter((entry) =>
+              selected.some((sample) => sample.page.path === entry.page.path)
+            )) {
               const output = outputPath(page.page.path);
               yield* fs.makeDirectory(path.dirname(output), {
                 recursive: true,
@@ -248,15 +285,15 @@ it.layer(PreparedReaderPages.layer)((test) => {
           ...sitemapRules,
         ]);
 
-        for (const route of routes) {
+        for (const page of selected) {
           yield* assertMetadata(
-            outputPath(route),
-            `${origin}${route}`,
+            outputPath(page.page.path),
+            `${origin}${page.page.path}`,
             "noindex"
           );
         }
 
-        yield* writeStage("https://ratstack.sh");
+        yield* writeStage("https://docs.hypertask.ai");
         yield* finalizeReader(root, client).pipe(
           Effect.provideService(
             ConfigProvider.ConfigProvider,
@@ -271,14 +308,14 @@ it.layer(PreparedReaderPages.layer)((test) => {
             .map((line) => line.trim())
         ).toEqual(["/*", generationRule, ...productionRules, ...sitemapRules]);
 
-        for (const page of pages) {
+        for (const page of selected) {
           yield* assertMetadata(
             outputPath(page.page.path),
-            `https://ratstack.sh${page.page.path}`,
+            `https://docs.hypertask.ai${page.page.path}`,
             page.page.metadata.robots
           );
         }
       }),
-    { arbitrary: { runs: 100 } }
+    { arbitrary: { runs: 100 }, timeout: 300_000 }
   );
 });

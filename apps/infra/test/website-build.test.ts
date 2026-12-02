@@ -228,7 +228,7 @@ it.layer(NodeServices.layer)((test) => {
             `${page?.origin}${page?.page.metadata.canonicalPath}`
           );
 
-          if (page?.origin === "https://ratstack.sh") {
+          if (page?.origin === "https://docs.hypertask.ai") {
             expect(proof.robots).not.toBe("noindex");
 
             const headerPath = path.join(result.clientDirectory, "_headers");

@@ -18,7 +18,7 @@ import {
 import { DocsSearchIndex } from "./docs-search-data.js";
 import type { DocsSearchIndexData } from "./docs-search-data.js";
 import { docsSearchIndexPath } from "./docs-search-index-path.js";
-import { searchDocsIndex } from "./docs-search.js";
+import type { searchDocsIndex } from "./docs-search.js";
 import { searchContent } from "./search-content.js";
 import { AssetReadError } from "./static-assets-error.js";
 import { StaticAssets } from "./static-assets.js";
@@ -217,8 +217,12 @@ const makeStore = Effect.fn("ContentStore.make")(function* makeStore(
       ),
     searchDocs: (query, limit) =>
       docsIndex.pipe(
-        Effect.map((data: DocsSearchIndexData) =>
-          searchDocsIndex(data, query, limit)
+        Effect.flatMap((data: DocsSearchIndexData) =>
+          Effect.promise(() => import("./docs-search.js")).pipe(
+            Effect.map(({ searchDocsIndex }) =>
+              searchDocsIndex(data, query, limit)
+            )
+          )
         )
       ),
     tokenmaxx,

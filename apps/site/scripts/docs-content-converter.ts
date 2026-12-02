@@ -1,6 +1,12 @@
 import { Option, Schema } from "effect";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 
+import { renderMarkdownHtml } from "./markdown-html.ts";
+import { parseContentMarkdown } from "./svx-ast.ts";
+
+const inlineCodePattern =
+  /(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)/gu;
+
 const asideTypes = new Set(["caution", "danger", "note", "tip"]);
 
 export const docsComponentNames: ReadonlySet<string> = new Set([
@@ -117,7 +123,7 @@ export const checkDocsContent = (source: string): readonly string[] => {
 };
 
 const DocsFrontmatter = Schema.Struct({
-  description: Schema.optional(Schema.String),
+  description: Schema.optional(Schema.NullOr(Schema.String)),
   title: Schema.optional(Schema.String),
 });
 
@@ -132,26 +138,72 @@ const decodeFrontmatter = (source: string): typeof DocsFrontmatter.Type => {
   );
 };
 
-const stripModuleScope = (body: string) => {
-  const lines: string[] = [];
-  let inFence = false;
+const stripModuleScope = (body: string) =>
+  body
+    .replaceAll(
+      /^[ \t]*import\s+(?:[\s\S]*?\s+from\s+)?["'][^"'\r\n]+["'][^\n]*(?:\n|$)/gmu,
+      ""
+    )
+    .replaceAll(/^export\s[^\n]*(?:\n|$)/gmu, "");
 
-  for (const line of body.split("\n")) {
-    if (/^\s*(?:```|~~~)/u.test(line)) {
-      inFence = !inFence;
-      lines.push(line);
+const mapProse = (
+  body: string,
+  convert: (text: string) => string,
+  protectInlineCode = true
+) => {
+  const chunks: string[] = [];
+  let prose = "";
+  let fence: string | undefined;
+
+  const flush = () => {
+    if (!protectInlineCode) {
+      chunks.push(convert(prose));
+      prose = "";
+
+      return;
+    }
+
+    let cursor = 0;
+
+    for (const code of prose.matchAll(inlineCodePattern)) {
+      chunks.push(convert(prose.slice(cursor, code.index)), code[0]);
+      cursor = code.index + code[0].length;
+    }
+
+    chunks.push(convert(prose.slice(cursor)));
+    prose = "";
+  };
+
+  for (const line of body.matchAll(/[^\n]*\n|[^\n]+$/gu)) {
+    const [value] = line;
+    const marker = /^ {0,3}(?<marker>`{3,}|~{3,})/u.exec(value)?.groups?.marker;
+
+    if (fence === undefined && marker !== undefined) {
+      flush();
+      fence = marker;
+    } else if (
+      fence !== undefined &&
+      marker !== undefined &&
+      marker.startsWith(fence.charAt(0)) &&
+      marker.length >= fence.length &&
+      value.trim() === marker
+    ) {
+      chunks.push(value);
+      fence = undefined;
 
       continue;
     }
 
-    if (!inFence && /^(?:import|export)\s/u.test(line)) {
-      continue;
+    if (fence === undefined) {
+      prose += value;
+    } else {
+      chunks.push(value);
     }
-
-    lines.push(line);
   }
 
-  return lines.join("\n");
+  flush();
+
+  return chunks.join("");
 };
 
 const linkButtons = (body: string) =>
@@ -217,11 +269,83 @@ const singleLineComponents = (body: string) => {
 const mdxComments = (body: string) =>
   body.replaceAll(/\{\/\*[\s\S]*?\*\/\}/gu, "");
 
-const tidy = (body: string) =>
+const componentMarkdown = (body: string) =>
   body
-    .replaceAll(/[ \t]+$/gmu, "")
-    .replaceAll(/\n{3,}/gu, "\n\n")
-    .trim();
+    .replaceAll(
+      /(?<opening><(?<name>Card|li|dt|dd)\b[^>]*>\n)(?<children>[\s\S]*?)(?<closing><\/\k<name>>)/gu,
+      (
+        _match,
+        opening: string,
+        _name: string,
+        children: string,
+        closing: string
+      ) => {
+        const lines = children.split("\n");
+
+        const indents = lines
+          .filter((line) => line.trim() !== "")
+          .map((line) => /^ */u.exec(line)?.[0].length ?? 0);
+
+        const indent = indents.length === 0 ? 0 : Math.min(...indents);
+
+        return `${opening}${lines.map((line) => line.slice(indent)).join("\n")}${closing}`;
+      }
+    )
+    .replaceAll(/\{(?:" "|' ')\}/gu, " ")
+    .replaceAll(
+      /(?<tag><\/?(?:Aside|Tabs|TabItem|Steps|CardGrid|Card|LinkCard|aside|ul|ol|li|dl|dt|dd)\b[^>]*>)/gu,
+      "\n\n$<tag>\n\n"
+    );
+
+const nativePhrasing = (body: string) => {
+  const inline = [...body.matchAll(inlineCodePattern)];
+
+  return body.replaceAll(
+    /(?<opening><(?<name>li|dt|dd)\b[^>]*>)(?<children>[\s\S]*?)(?<closing><\/\k<name>>)/gu,
+    (
+      _match,
+      opening: string,
+      _name: string,
+      children: string,
+      closing: string,
+      offset: number
+    ) => {
+      if (
+        inline.some(
+          (span) => offset >= span.index && offset < span.index + span[0].length
+        )
+      ) {
+        return _match;
+      }
+
+      const root = parseContentMarkdown(children.trim());
+
+      if (
+        root.children.length !== 1 ||
+        root.children[0]?.type !== "paragraph" ||
+        /<[A-Z]/u.test(children)
+      ) {
+        return `${opening}${children}${closing}`;
+      }
+
+      const rendered = renderMarkdownHtml(children.trim(), {
+        rawHtmlParagraphs: false,
+        smartypants: false,
+        sourcePath: "native MDX phrasing",
+      })
+        .replace(/^<p>/u, "")
+        .replace(/<\/p>$/u, "");
+
+      return `${opening}${rendered}${closing}`;
+    }
+  );
+};
+
+const tidy = (body: string) =>
+  body.replaceAll(/[ \t]+(?=\n)/gu, "").replaceAll(/\n{3,}/gu, "\n\n");
+
+const frontmatterPattern =
+  /^---[ \t]*\r?\n(?<frontmatter>[\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/u;
 
 export interface ConvertedDocsPage {
   readonly body: string;
@@ -245,24 +369,40 @@ export const convertDocsPage = (
   source: string,
   routePath = "/"
 ): ConvertedDocsPage => {
-  const match = /^---\r?\n(?<frontmatter>[\s\S]*?)\r?\n---\r?\n?/u.exec(source);
+  const match = frontmatterPattern.exec(source);
   const frontmatterSource = match?.groups?.frontmatter ?? "";
-  const rawBody = match === null ? source : source.slice(match[0].length);
+  let rawBody = match === null ? source : source.slice(match[0].length);
+
+  for (
+    let duplicate = frontmatterPattern.exec(rawBody.trimStart());
+    duplicate !== null &&
+    /^(?:title|description):/mu.test(duplicate.groups?.frontmatter ?? "");
+    duplicate = frontmatterPattern.exec(rawBody.trimStart())
+  ) {
+    rawBody = rawBody.trimStart().slice(duplicate[0].length);
+  }
+
   const parsed = decodeFrontmatter(frontmatterSource);
   const title = parsed.title ?? routePath;
 
   const frontmatter =
-    parsed.description === undefined
+    parsed.description === undefined || parsed.description === null
       ? stringifyYaml({ title })
       : stringifyYaml({ description: parsed.description, title });
 
-  const body = tidy(
-    singleLineComponents(
-      mdxComments(
-        htmlAttributes(badges(linkButtons(stripModuleScope(rawBody))))
+  const proseBody = mapProse(rawBody, (prose) =>
+    tidy(
+      componentMarkdown(
+        singleLineComponents(
+          mdxComments(
+            htmlAttributes(badges(linkButtons(stripModuleScope(prose))))
+          )
+        )
       )
     )
-  );
+  ).trim();
+
+  const body = mapProse(proseBody, nativePhrasing, false);
 
   return {
     body,

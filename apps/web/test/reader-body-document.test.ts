@@ -28,7 +28,7 @@ const TextNode = Schema.TaggedStruct("Text", { value: text });
 
 const attributes = Schema.Array(
   Schema.Struct({
-    name: Schema.Literals(["class", "title", "data-label"]),
+    name: Schema.Literals(["class", "title", "data-label", "aria-selected"]),
     value: text,
   })
 );

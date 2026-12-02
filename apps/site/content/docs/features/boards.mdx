@@ -1,0 +1,111 @@
+---
+title: "Boards & Sections"
+description: "Organize work with Kanban-style boards, customizable sections, and multiple views."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+<aside>
+  The shipping gate for this page was on 2026-10-03 (Owner+QA preview only).
+  Bottom board/Calendar/Inbox/AI/Search dock is initially hidden on ticket pages
+  on mobile under flags like <strong>htpr-6860-mobile-page-hide-dock</strong>.
+  Other screens keep the dock; leave a ticket page via{" "}
+  <strong>Back to task</strong>.
+</aside>
+
+## Board access, invites, and permissions
+
+### Board invites and access
+
+<span class="label label--brand">Security fix</span> Sharing access to a board
+now respects team boundaries. A board invite:
+
+- Only adds the signed-in person to the board that generated the invite.
+- Is refused when no login is provided.
+- Is refused if the invite target board differs from the invite source board.
+- Can only be resended by the board's owner and current members.
+
+**Behavior before this fix:** An invite could be successfully resent and used to create tickets on a different board, potentially exposing cross-team data.**\\n\\n**After this fix:\*\* Each board's access is gated strictly. Invites can only be resent and used within their intended context. Users outside the board's membership cannot leverage invites to access or create tickets on other boards.
+
+This change ensures invites are a scoped, safe method to grant board-level access without exposing cross-team boundaries.
+
+### Adding columns and sections
+
+<span class="label label--brand">Security fix</span> Adding columns to a board
+is now restricted to board members only. A signed-in person who is not a member
+of the board's membership will be refused when attempting to add a column.
+
+**Behavior before this fix:** An unauthorized user could add columns to a board they were not part of, potentially affecting multiple team areas.**\\n\\n**After this fix:\*\* Only board members (including board owners, members, and invited participants with valid access) can add columns. This restriction aligns with the board-wide access model and ensures that board structure changes are controlled within the intended team context.
+
+### "Board unavailable" error screen handling
+
+<span class="label label--brand">Fix</span> The "Return to previous board"
+button now safely handles the "This board or ticket is unavailable" error
+screen.
+
+**Before this fix:** Clicking the "Return to previous board" button while encountering an unavailable board would trigger an immediate server request that caused the browser to crash.**\\n\\n**After this fix:\*\* The button gracefully handles the unavailable state without crashing. Users can safely return to their previous board or navigate to another area of Hypertask without encountering errors.
+
+## Creating a board
+
+## Quick add with N
+
+Use quick add when you only need a task title. It works in both board and table views.
+
+1. Open your board and point at the column where you want to add work. Focus a column or select a task in it if you prefer.
+2. Press **N**. A small title box opens in the column under your pointer. Move the pointer off the board and it uses the focused column, then the selected task's column, then the first column. In table view, it uses the selected row's section or the first section.
+3. Type a title and press **Enter** to create the task.
+4. Press **Escape** to close the box without creating another task.
+
+You can also open quick add with a column's **+** button. Press **C** to open the full task editor instead. **Shift+C** no longer opens quick add.
+
+The shortcuts do not run while you are typing in a field or while a dialog or command palette is open.
+
+## Select cards on your phone
+
+On a phone, hold a card for about a second and let go without moving your finger. The card gets a tick and the selection bar opens at the bottom, with archive, assign, labels, move and more actions.
+
+- While cards are selected, tap another card to add it, or tap a ticked card to remove it.
+- Hold a card and drag it to move it, as before. Dragging never selects a card.
+- When no card is selected, a tap opens the card as usual.
+
+## Archive every ticket in one column
+
+1. Open your board, then open Commands (**Ctrl+K**).
+2. Choose **Archive all tickets in a column**.
+3. Pick a column. Check its exact ticket count.
+4. Choose **Archive tickets**, or **Cancel**.
+
+The count includes tickets hidden by view filters. Other columns stay unchanged. Nothing is permanently deleted. Tickets moved since confirmation stay unchanged, too. Individual refusals do not stop the other tickets. Use the result's **Undo** to restore successful archives.
+
+## Find tickets waiting on you
+
+Every board includes **Blocked by me**. Open the view from the board's view tabs on desktop, or the view picker on your phone.
+
+The view shows tickets where you are marked as the blocker. Tickets blocked by someone else, tickets without a blocker, and task dependencies alone stay out. Clearing or changing the blocker updates the view. Each person sees their own tickets, so there is no filter to create or save.
+
+## Mark the comment that explains a block
+
+A ticket can name the person who blocks it, and one comment can carry the reason. That comment is the blocker comment.
+
+1. Hover the comment, then click the **More** button (three dots) that appears at its right end. The command menu opens for that comment.
+2. Choose **Mark as blocker**.
+3. The comment gets a red frame. Choose **Unmark as blocker** to take it away.
+
+Only a real comment can carry the frame; activity rows cannot. One ticket has at most one blocker comment. Marking a second comment moves the frame.
+
+Agents use the same marker from the command line. The blocker comment and the blocking person are separate, so one can be set without the other:
+
+```bash
+hypertask task blocker-comment HTPR-123 --comment-id 456
+hypertask task waiting-on HTPR-123 --user 6
+```
+
+An agent that clears a blocker records why it did, so the ticket keeps a note of who cleared it.
+
+## Find tickets created by an agent
+
+1. Open your board's filters with **Shift+F**.
+2. Choose **Created by**, then an agent.
+3. Save the view to keep this filter.
+
+Only tickets created by that agent appear. Choosing a person excludes their agents' tickets. Combine filters using **Match ANY** or **Match ALL**. This also works in the board's table layout. Calendar and My Tasks keep existing creator choices.

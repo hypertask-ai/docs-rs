@@ -334,16 +334,16 @@ body > .docs-layout {
   margin: 24px 0 12px;
 }
 
-.docs-main p,
-.docs-main li,
-.docs-main dd {
+.docs-main p:not(:where(.docs-aside p)),
+.docs-main li:not(:where(.docs-aside li)),
+.docs-main dd:not(:where(.docs-aside dd)) {
   color: #a1a1aa;
   font-size: 16px;
   line-height: 26px;
   overflow-wrap: break-word;
 }
 
-.docs-main p {
+.docs-main p:not(:where(.docs-aside p)) {
   margin: 0 0 16px;
 }
 
@@ -353,7 +353,7 @@ body > .docs-layout {
   padding-inline-start: 24px;
 }
 
-.docs-main li + li {
+.docs-main li + li:not(:where([role="presentation"])) {
   margin-top: 4px;
 }
 
@@ -490,23 +490,6 @@ body > .docs-layout {
   line-height: 26px;
   margin: 16px 0;
   padding: 14px 16px;
-}
-
-.docs-main .starlight-aside--note .docs-aside-title,
-.docs-main .docs-aside-title {
-  color: #d97757;
-  display: inline;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 16.8px;
-  margin: 0 8px 0 0;
-}
-
-.docs-main .docs-aside-title + p {
-  display: inline;
-  font-size: 14px;
-  line-height: 26px;
-  margin: 0;
 }
 
 .docs-main table {

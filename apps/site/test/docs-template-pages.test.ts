@@ -9,6 +9,9 @@ import {
   addSiteBasePath,
   normalizeSiteBasePath,
 } from "../../web/src/site-base-path.ts";
+import { readChangelog } from "../scripts/changelog-content.ts";
+import { readDocsPageSpecs } from "../scripts/docs-content.ts";
+import { docsPageRoutes } from "../src/docs-page-routes.ts";
 
 const starterTemplateRoutes: ReadonlySet<string> = new Set([
   "/AGENTS.md",
@@ -48,6 +51,33 @@ it.effect(
 
       expect(routes).toContain("/");
       expect(routes).toContain("/getting-started/introduction");
+
+      const changelog = yield* readChangelog(repoRoot);
+      const docsSources = yield* readDocsPageSpecs;
+      const byRoute = new Map(pages.map((page) => [page.page.path, page]));
+
+      for (const route of [
+        ...docsPageRoutes,
+        ...changelog.map((entry) => `/changelog/${entry.id}`),
+      ]) {
+        expect(byRoute.get(route)?.page.status, route).toBe(200);
+        expect(byRoute.get(route)?.origin, route).toBe(
+          "https://docs.hypertask.ai"
+        );
+      }
+
+      for (const entry of changelog) {
+        expect(byRoute.get(`/changelog/${entry.id}`)?.page.metadata.title).toBe(
+          `${entry.title} | Hypertask Docs`
+        );
+      }
+
+      for (const source of docsSources) {
+        expect(byRoute.get(source.routePath)?.page.metadata.title).toBe(
+          `${source.title} | Hypertask Docs`
+        );
+      }
+
       expect(
         routes.filter((route) => starterTemplateRoutes.has(route))
       ).toEqual([]);

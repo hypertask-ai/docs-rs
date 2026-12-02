@@ -1,6 +1,10 @@
 import { Effect, FileSystem, Path, Schema } from "effect";
 
 import type { SourceSpec } from "./content-specs.ts";
+import {
+  convertDocsPage,
+  renderConvertedPage,
+} from "./docs-content-converter.ts";
 import { ReaderInputError } from "./reader-input-error.ts";
 import { frontmatterData } from "./svx-ast.ts";
 
@@ -14,7 +18,7 @@ const DocsFrontmatter = Schema.Struct({
 });
 
 export const docsRoutePath = (relativePath: string): `/${string}` => {
-  const withoutExtension = relativePath.replace(/\.md$/u, "");
+  const withoutExtension = relativePath.replace(/\.mdx?$/u, "");
 
   if (withoutExtension === "index") {
     return "/";
@@ -22,6 +26,14 @@ export const docsRoutePath = (relativePath: string): `/${string}` => {
 
   return `/${withoutExtension.replace(/\/index$/u, "")}`;
 };
+
+export const docsPageSourceText = (
+  sourcePath: string,
+  source: string
+): string =>
+  sourcePath.endsWith(".mdx")
+    ? renderConvertedPage(convertDocsPage(source))
+    : source;
 
 const specOf = (
   relativePath: string,
@@ -81,7 +93,7 @@ const markdownFiles = (
       );
 
     return entries
-      .filter((entry) => entry.endsWith(".md"))
+      .filter((entry) => /\.mdx?$/u.test(entry))
       .map((entry) =>
         relativeDirectory === "" ? entry : `${relativeDirectory}/${entry}`
       )

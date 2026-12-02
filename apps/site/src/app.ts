@@ -61,6 +61,7 @@ import {
   staticAssetGeneration,
 } from "./content.js";
 import { docsLlmsFull, docsLlmsText, isDocsRoute } from "./docs-export.js";
+import { isDocsPageRoute } from "./docs-page-routes.js";
 import { docsCacheControl, docsContentType } from "./docs-response-headers.js";
 import { ErrorPageRenderer } from "./error-page-renderer.js";
 import { renderErrorPage } from "./error-page.js";
@@ -158,16 +159,17 @@ const searchNotFound = (request: HttpServerRequest.HttpServerRequest) => {
 };
 
 const machinePath = (pathname: string) =>
-  pathname === UNSUBSCRIBE_PATH ||
-  pathname === "/api" ||
-  pathname.startsWith("/api/") ||
-  pathname === "/mcp" ||
-  pathname.startsWith("/mcp/") ||
-  pathname === "/openapi.json" ||
-  pathname.startsWith("/openapi.json/") ||
-  pathname === "/a2a" ||
-  pathname.startsWith("/a2a/") ||
-  pathname.startsWith("/.well-known/");
+  !isDocsPageRoute(pathname.replace(/\.md$/u, "")) &&
+  (pathname === UNSUBSCRIBE_PATH ||
+    pathname === "/api" ||
+    pathname.startsWith("/api/") ||
+    pathname === "/mcp" ||
+    pathname.startsWith("/mcp/") ||
+    pathname === "/openapi.json" ||
+    pathname.startsWith("/openapi.json/") ||
+    pathname === "/a2a" ||
+    pathname.startsWith("/a2a/") ||
+    pathname.startsWith("/.well-known/"));
 
 export interface StaticResponseCache {
   readonly match: (request: Request) => Promise<Response | undefined>;
@@ -330,6 +332,7 @@ const assetRoutes = (
         if (
           (request.method !== "GET" && request.method !== "HEAD") ||
           machinePath(path) ||
+          path === "/changelog.md" ||
           path === "/tokenmaxx"
         ) {
           return yield* httpEffect;
