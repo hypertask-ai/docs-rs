@@ -2,6 +2,45 @@ import { ElementType, parseDocument } from "htmlparser2";
 
 const skippedNodes = new Set(["noscript", "script", "style", "template"]);
 
+const blockNodes = new Set([
+  "address",
+  "article",
+  "aside",
+  "blockquote",
+  "br",
+  "dd",
+  "details",
+  "div",
+  "dl",
+  "dt",
+  "figcaption",
+  "figure",
+  "footer",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "header",
+  "hr",
+  "li",
+  "main",
+  "nav",
+  "ol",
+  "p",
+  "pre",
+  "section",
+  "summary",
+  "table",
+  "tbody",
+  "td",
+  "th",
+  "thead",
+  "tr",
+  "ul",
+]);
+
 type DomNode = ReturnType<typeof parseDocument>["children"][number];
 
 const collectText = (node: DomNode, parts: string[]): void => {
@@ -15,10 +54,20 @@ const collectText = (node: DomNode, parts: string[]): void => {
     return;
   }
 
+  const block = "name" in node && blockNodes.has(node.name);
+
+  if (block) {
+    parts.push(" ");
+  }
+
   if ("children" in node) {
     for (const child of node.children) {
       collectText(child, parts);
     }
+  }
+
+  if (block) {
+    parts.push(" ");
   }
 };
 

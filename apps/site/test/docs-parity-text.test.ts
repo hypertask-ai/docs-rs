@@ -34,6 +34,31 @@ it("leaves style, template and noscript content out of the page text", () => {
   expect(text).toBe("Install the CLI Visible words.");
 });
 
+it("keeps a space between blocks that touch each other", () => {
+  expect(parityPageText("<div>Note</div><div>The</div>")).toBe("Note The");
+  expect(
+    parityPageText(
+      "<aside><div>number</div><div>hypertask</div></aside><div>15</div>"
+    )
+  ).toBe("number hypertask 15");
+  expect(parityPageText("<td>15</td><td>#</td>")).toBe("15 #");
+});
+
+it("adds no space around inline elements", () => {
+  expect(parityPageText("<p>a<code>b</code>c</p>")).toBe("abc");
+  expect(parityPageText("<p><span>Note</span><strong>The</strong></p>")).toBe(
+    "NoteThe"
+  );
+});
+
+it("keeps the screen reader text of a heading anchor in the page text", () => {
+  const text = parityPageText(
+    '<div class="sl-heading-wrapper level-h2"><h2 id="search">Search</h2><a class="sl-anchor-link" href="#search"><span class="sr-only" data-pagefind-ignore>Section titled “Search”</span></a></div>'
+  );
+
+  expect(text).toBe("Search Section titled “Search”");
+});
+
 it("reports a visible word that one side lost", () => {
   const complete = parityPageText(page("<p>Boards, tasks and comments.</p>"));
   const missing = parityPageText(page("<p>Boards and comments.</p>"));
