@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Array, Option } from "effect";
 import type { Document, Html, HtmlBuilder } from "foldkit/html";
 
+import { isDocsPageRoute } from "../../../site/src/docs-page-routes.js";
 import { Message } from "../client/reader/message.js";
 import type { ReaderMessage } from "../client/reader/message.js";
 import {
@@ -259,7 +260,7 @@ const bodyView = (
           node,
           h,
           (id, primary) => readerCopyControl(model, h, id, primary),
-          docsHasContentsList(model.page.path),
+          model.page.status === 200 && docsHasContentsList(model.page.path),
           model
         )
       ),
@@ -366,6 +367,9 @@ const readerDocument = (
 ): Document => {
   const group = docsGroupForPath(model.page.path);
 
+  const docsPage =
+    model.page.status === 200 && isDocsPageRoute(model.page.path);
+
   const toc = docsHasContentsList(model.page.path)
     ? Option.match(model.references, {
         onNone: () => null,
@@ -415,7 +419,7 @@ const readerDocument = (
         [h.Class("docs-body")],
         [
           docsSidebar(model.page.path, h),
-          h.main(
+          (docsPage ? h.main : h.div)(
             [
               h.Class(
                 `${stylex.props(docsChrome.pane).className ?? ""} docs-pane`
@@ -433,7 +437,7 @@ const readerDocument = (
               ...(group === undefined
                 ? []
                 : [h.div([h.Class(kickerClass)], [group.label])]),
-              h.div(
+              (docsPage ? h.div : h.main)(
                 [
                   h.Id(TOP_ANCHOR_ID),
                   h.DataAttribute("path", model.page.path),
@@ -446,8 +450,8 @@ const readerDocument = (
                     onSome: (title) => [readerNewsCallout(title, h)],
                   }),
                   ...(group === undefined ? breadcrumbView(model, h) : []),
-                  ...bodyView(model, h, subview).flatMap(
-                    (node) => [node, " "] as const
+                  ...bodyView(model, h, subview).flatMap((node) =>
+                    docsPage ? ([node, " "] as const) : [node]
                   ),
                   ...bibliographyView(model, h),
                   ...readerReferences(model, h),

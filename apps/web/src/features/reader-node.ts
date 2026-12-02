@@ -225,6 +225,7 @@ export const renderReaderNode = (
             : children
                 .filter(
                   (child) =>
+                    !linkHeadings ||
                     !classes.some((name) =>
                       ["frame", "interface-cards", "interface-card"].includes(
                         name
