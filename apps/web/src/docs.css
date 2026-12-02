@@ -1329,11 +1329,14 @@ button.docs-action {
 }
 
 .changelog-filter select {
+  margin-block-start: 1rem;
   width: 100%;
 }
 
 .changelog-rss {
+  flex: none;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .changelog-count,
