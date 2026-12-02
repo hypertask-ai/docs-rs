@@ -191,7 +191,7 @@ body > .docs-layout {
 .docs-pane {
   display: block;
   min-width: 0;
-  padding: 48px 24px 64px;
+  padding: 48px 24px 96px;
 }
 
 .docs-main {
@@ -339,6 +339,10 @@ body > .docs-layout {
 .docs-main ol {
   margin: 16px 0 0;
   padding-inline-start: 40px;
+}
+
+.docs-main li > :is(ul, ol) {
+  margin-top: 0;
 }
 
 .docs-main li {
@@ -568,6 +572,7 @@ body > .docs-layout {
   display: grid;
   gap: 16px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
 }
 
 .docs-main .interface-card {
@@ -666,7 +671,8 @@ body > .docs-layout {
   line-height: 30px;
 }
 
-.docs-main .ask-help + p {
+.docs-main .ask-help + p,
+.docs-main :has(> .ask-help) + p {
   margin-top: 24px;
 }
 
@@ -800,6 +806,10 @@ body > .docs-layout {
   display: none;
 }
 
+.docs-layout > .docs-footer-note {
+  margin: 27px 0 0;
+}
+
 .docs-footer-note {
   border-top: 1px solid #222226;
   color: #8e8e97;
@@ -810,10 +820,14 @@ body > .docs-layout {
 
 .docs-search-label {
   display: inline;
+  font-size: 14px;
+  line-height: 24.5px;
 }
 
 .docs-kbd {
   display: flex;
+  line-height: normal;
+  padding: 0 6px;
 }
 
 .docs-search-close {
@@ -1139,7 +1153,7 @@ button.docs-action {
   }
 
   .docs-pane {
-    padding: 24px 16px 48px;
+    padding: 24px 16px 96px;
   }
 
   .docs-main h1 {

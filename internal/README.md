@@ -15,3 +15,4 @@ Ported from the old docs repository, `hypertask-ai/docs`, default branch, on 202
 
 - `docs-subpages-404.md`: missing preview pages, source trace, publish-check gap and verification limits
 - `docs-vertical-parity.md`: measured block spacing, heading-position regression tests, and verification limits
+- `docs-spacing-second-pass.md`: sidebar, ask help gap, card grid, search box and page end spacing, measured against the live site
