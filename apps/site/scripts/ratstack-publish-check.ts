@@ -65,6 +65,8 @@ const addressPath = (address: string): string =>
 
 const hiddenHtmlTags = new Set(["script", "style", "template", "noscript"]);
 
+const cloudflareObfuscatedEmailAttribute = "data-cfemail";
+
 type HtmlChildren = ReturnType<typeof parseDocument>["children"];
 
 const textIn = (nodes: HtmlChildren): string =>
@@ -74,7 +76,11 @@ const textIn = (nodes: HtmlChildren): string =>
         return node.data;
       }
 
-      if (node.type !== ElementType.Tag || hiddenHtmlTags.has(node.name)) {
+      if (
+        node.type !== ElementType.Tag ||
+        hiddenHtmlTags.has(node.name) ||
+        node.attribs[cloudflareObfuscatedEmailAttribute] !== undefined
+      ) {
         return "";
       }
 
@@ -103,7 +109,7 @@ interface HomePageWords {
   readonly total: number;
 }
 
-const homePageWords = (
+export const homePageWords = (
   oldHtml: string,
   newHtml: string,
   mainOnly = false

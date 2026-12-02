@@ -14,7 +14,7 @@ const Frontmatter = Schema.Struct({
 
 it.layer(NodeServices.layer)((test) => {
   test.effect(
-    "the changelog keeps the live email-protection text without changing its source summary",
+    "the changelog shows the email address its source summary carries",
     () =>
       Effect.gen(function* changelogEmailPresentation() {
         const fs = yield* FileSystem.FileSystem;
@@ -39,16 +39,14 @@ it.layer(NodeServices.layer)((test) => {
         ]);
 
         expect(html).toContain(
-          'The account <a href="mailto:ai-feedback@crolab.org">[email&#160;protected]</a> is live and properly configured in production.'
+          "The account ai-feedback@crolab.org is live and properly configured in production."
         );
-        expect(frontmatter.summary).toContain(
-          "The account ai-feedback@crolab.org is live"
-        );
+        expect(html).not.toContain("email&#160;protected");
       })
   );
 });
 
-it("summary markup stays escaped when an email is presented like the live site", () => {
+it("summary markup stays escaped while an email address in it stays readable", () => {
   const html = changelogIndexHtml([
     {
       body: "",
@@ -62,7 +60,5 @@ it("summary markup stays escaped when an email is presented like the live site",
 
   expect(html).not.toContain("<img");
   expect(html).toContain("&lt;img");
-  expect(html).toContain(
-    '<a href="mailto:bot@example.org">[email&#160;protected]</a>'
-  );
+  expect(html).toContain("Contact bot@example.org.");
 });
