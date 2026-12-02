@@ -20,7 +20,7 @@ The article starts at x=16 with width 358 on mobile, and x=344 with width 720 on
 
 The supplied screenshots and live computed styles both show right alignment for the action bar. At 390 pixels the first three buttons share a row and the markdown button occupies the second row. This contradicts the brief's left-alignment description. The change preserves the observed live alignment and fixes the width and font that caused different wrapping.
 
-The missing changelog word comes from Cloudflare presenting the source email as `[email protected]`. The HTML now preserves that visible text, with a functional mailto link. The original email remains unchanged in the source summary and feeds.
+The missing changelog word comes from Cloudflare serving the source email as `[email protected]` in its email protection markup, which the browser decodes back to the address with `email-decode.min.js`. The publish check now reads that markup as no page content, so the comparison no longer demands the placeholder word, and the changelog index shows the email address its source summary carries.
 
 ## Checks and limits
 
