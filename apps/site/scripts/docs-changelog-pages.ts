@@ -22,7 +22,7 @@ export const changelogEntryHtml = (
   bodyHtml: string
 ) => `<div class="changelog"><article class="changelog-entry">
 <a class="changelog-back" href="/changelog/">← Back to all</a>
-<div class="changelog-meta"><time datetime="${entry.date}">${formatDate(entry.date)}</time>${tagsHtml(entry.tags)}</div>
+<div class="changelog-meta"><time datetime="${entry.date}">${formatDate(entry.date)}</time> ${tagsHtml(entry.tags)}</div>
 <div class="changelog-body">${bodyHtml}</div>
 </article></div>`;
 

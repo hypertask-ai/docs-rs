@@ -1,0 +1,4 @@
+{
+  "path": "/changelog/2026-08-19-mobile-modals-clear-the-android-status-bar-bfde78",
+  "text": "Copy page Open in Claude Open in ChatGPT View as markdown Mobile modals clear the Android status bar ← Back to all August 19, 2026 Mobile The top row of mobile dialogs stays tappable below the Android status bar. Details Fixed: Mobile modals now clear the Android status bar so the top row is tappable (HTPR-5534) Related tickets https://app.hypertask.ai/detail/project-15/5534"
+}

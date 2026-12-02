@@ -727,7 +727,9 @@ const compileMarkdownBody = Effect.fn("compileMarkdownBody")(
               ? [paragraphAnchors(htmlSource)]
               : []),
             docsPage ? docsHeadingIds : stableHeadingIds,
-            headingAnchorLinks,
+            ...(routePath.startsWith("/changelog/")
+              ? []
+              : [headingAnchorLinks]),
             responsiveTables,
             linkCodeSpans(codeTargets),
             ...(docsPage ? [] : [linkStackEntities]),

@@ -444,12 +444,16 @@ const readerDocument = (
                   h.Class("docs-main"),
                 ],
                 [
-                  ...(group === undefined ? [agentPointer(model, h)] : []),
+                  ...(!docsPage && group === undefined
+                    ? [agentPointer(model, h)]
+                    : []),
                   ...Option.match(model.newsTitle, {
                     onNone: () => [],
                     onSome: (title) => [readerNewsCallout(title, h)],
                   }),
-                  ...(group === undefined ? breadcrumbView(model, h) : []),
+                  ...(!docsPage && group === undefined
+                    ? breadcrumbView(model, h)
+                    : []),
                   ...bodyView(model, h, subview).flatMap((node) =>
                     docsPage ? ([node, " "] as const) : [node]
                   ),
