@@ -57,17 +57,36 @@ it.layer(NodeServices.layer)((test) => {
             yield* Effect.tryPromise(() =>
               page.route("**/*", (route) => route.abort())
             );
-            yield* Effect.tryPromise(() =>
-              page.setContent(
-                html
-                  .replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "")
-                  .replaceAll(stylesheetLink, "")
-                  .replace(
-                    "</head>",
-                    `<style>${stylesheets.join("\n")}</style></head>`
-                  )
+
+            const prepared = yield* Effect.tryPromise(() =>
+              page.evaluate(
+                ({ css, source }) => {
+                  const parsed = new DOMParser().parseFromString(
+                    source,
+                    "text/html"
+                  );
+
+                  for (const script of parsed.querySelectorAll("script")) {
+                    script.remove();
+                  }
+
+                  for (const link of parsed.querySelectorAll(
+                    'link[rel="stylesheet"]'
+                  )) {
+                    link.remove();
+                  }
+
+                  const style = parsed.createElement("style");
+                  style.textContent = css;
+                  parsed.head.append(style);
+
+                  return parsed.documentElement.outerHTML;
+                },
+                { css: stylesheets.join("\n"), source: html }
               )
             );
+
+            yield* Effect.tryPromise(() => page.setContent(prepared));
 
             for (const [selector, size, lineHeight] of [
               [".docs-main p", "16px", "26px"],
