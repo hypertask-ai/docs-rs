@@ -127,8 +127,8 @@ const groupCaret = <Message>(h: HtmlBuilder<Message>) =>
   h.svg(
     [
       h.Class(`${className(docsChrome.groupCaret)} docs-group-caret`),
-      h.Width("16"),
-      h.Height("16"),
+      h.Width("20"),
+      h.Height("20"),
       h.ViewBox("0 0 24 24"),
       h.Fill("currentColor"),
       h.AriaHidden(true),

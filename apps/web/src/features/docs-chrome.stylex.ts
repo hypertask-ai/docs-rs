@@ -66,6 +66,7 @@ export const docsChrome = stylex.create({
     fontSize: "13px",
     fontWeight: 600,
     justifyContent: "space-between",
+    lineHeight: 1.4,
     padding: "22px 12px 6px",
   },
   groupList: { listStyle: "none", margin: 0, padding: 0 },
@@ -145,7 +146,7 @@ export const docsChrome = stylex.create({
     display: "grid",
     gap: "1rem",
     gridTemplateColumns: "repeat(auto-fit, minmax(min(18rem, 100%), 1fr))",
-    marginTop: "4.5rem",
+    marginTop: "6rem",
   },
   paginationArrow: { flexShrink: 0, height: "24px", width: "24px" },
   paginationLink: {
