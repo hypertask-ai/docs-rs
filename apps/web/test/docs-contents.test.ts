@@ -5,7 +5,10 @@ import {
   DOCS_TOP_ANCHOR_ID,
   docsReadingLine,
 } from "../src/features/docs-contents.js";
-import { currentHeadingId } from "../src/features/docs-reading-position.js";
+import {
+  currentHeadingId,
+  readingHeadingId,
+} from "../src/features/docs-reading-position.js";
 import type { DocsHeadingPosition } from "../src/features/docs-reading-position.js";
 
 const positions: readonly DocsHeadingPosition[] = [
@@ -64,4 +67,30 @@ it("DocsReadingLine: one heading above the line wins over the headings below it,
       line
     )
   ).toEqual(Option.some("setup-options"));
+});
+
+it("DocsReadingLine: like the old site's observer, the contents row keeps the last section until another heading reaches the line", () => {
+  const line = docsReadingLine(120);
+
+  const atTop: readonly DocsHeadingPosition[] = [
+    { id: "_top", top: 250 },
+    { id: "choose-your-interface", top: 690 },
+    { id: "install-the-cli", top: 1000 },
+  ];
+
+  const atBottom: readonly DocsHeadingPosition[] = [
+    { id: "_top", top: -300 },
+    { id: "choose-your-interface", top: 140 },
+    { id: "install-the-cli", top: 450 },
+  ];
+
+  expect(readingHeadingId(Option.none(), atTop, line)).toEqual(Option.none());
+
+  const scrolled = readingHeadingId(Option.some("_top"), atBottom, line);
+
+  expect(scrolled).toEqual(Option.some("choose-your-interface"));
+
+  expect(readingHeadingId(scrolled, atTop, line)).toEqual(
+    Option.some("choose-your-interface")
+  );
 });

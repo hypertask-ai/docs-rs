@@ -1,7 +1,8 @@
 import { Option, Stream } from "effect";
 import { Dom, Subscription } from "foldkit";
 
-import { currentHeadingId } from "../../features/docs-reading-position.js";
+import { docsReadingLine } from "../../features/docs-contents.js";
+import { readingHeadingId } from "../../features/docs-reading-position.js";
 import type { DocsHeadingPosition } from "../../features/docs-reading-position.js";
 import * as MotionDemo from "../motion/index.js";
 import { Message } from "./message.js";
@@ -33,11 +34,13 @@ const motion = Subscription.lift(MotionDemo.subscriptions)<
 });
 
 const readingThreshold = () =>
-  (document.querySelector(".docs-header")?.getBoundingClientRect().height ??
-    0) +
-  (document.querySelector("#docs-mobile-toc-summary")?.getBoundingClientRect()
-    .height ?? 0) +
-  32;
+  docsReadingLine(
+    (document.querySelector(".docs-header")?.getBoundingClientRect().height ??
+      0) +
+      (document
+        .querySelector("#docs-mobile-toc-summary")
+        ?.getBoundingClientRect().height ?? 0)
+  );
 
 const headingPositions = (): readonly DocsHeadingPosition[] =>
   [
@@ -70,7 +73,7 @@ const readingPosition = () => {
   return Dom.streamFromEvent({
     mapEvent: () =>
       Message.MeasuredReadingAnchor({
-        id: currentHeadingId(headingPositions(), readingThreshold()),
+        id: readingHeadingId(previous, headingPositions(), readingThreshold()),
       }),
     options: { passive: true },
     target: () => document,

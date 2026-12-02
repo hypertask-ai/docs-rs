@@ -1,10 +1,7 @@
 import { Option } from "effect";
 
-import {
-  DOCS_TOP_ANCHOR_ID,
-  docsReadingLine,
-} from "../features/docs-contents.js";
-import { currentHeadingId } from "../features/docs-reading-position.js";
+import { docsReadingLine } from "../features/docs-contents.js";
+import { readingHeadingId } from "../features/docs-reading-position.js";
 import type { DocsHeadingPosition } from "../features/docs-reading-position.js";
 
 const tocRows = (): readonly HTMLAnchorElement[] => [
@@ -37,13 +34,24 @@ const markCurrent = (current: string): void => {
   }
 };
 
-const syncCurrent = (): void => {
-  markCurrent(
-    Option.getOrElse(
-      currentHeadingId(headingPositions(), docsReadingLine(headerHeight())),
-      () => DOCS_TOP_ANCHOR_ID
-    )
+const markedId = (): Option.Option<string> => {
+  const marked = document.querySelector<HTMLAnchorElement>(
+    "#docs-toc a[aria-current='true']"
   );
+
+  return marked === null ? Option.none() : Option.some(anchorId(marked));
+};
+
+const syncCurrent = (): void => {
+  const current = readingHeadingId(
+    markedId(),
+    headingPositions(),
+    docsReadingLine(headerHeight())
+  );
+
+  if (Option.isSome(current)) {
+    markCurrent(current.value);
+  }
 };
 
 export const bindDocsContents = (): void => {
