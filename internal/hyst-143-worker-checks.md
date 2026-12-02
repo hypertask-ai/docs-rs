@@ -1,5 +1,23 @@
 # HYST-143 worker check repair
 
+## Production origin follow-up
+
+The goal remains rebuilding the three Hypertask sites on Rat Stack without changing their look, content or addresses.
+
+Job `143122687252` fails at `apps/infra/test/website-build.test.ts:246`, while inspecting prerendered HTML from `runViteBuildChild` with `env: {}`. It does not reach the runtime preview response assertions. The test recognizes only `https://ratstack.sh` as production, but commit `f0335871` correctly changes the production reader origin to `https://docs.hypertask.ai`. Consequently, the test mistakes production for preview and expects a robots meta tag that production must not carry.
+
+This stale template-origin check is a repo gate fault for the orchestrator to file on the Hypertask Rat Stack board. Change only its expected production origin. Keep the preview meta assertion and the runtime `X-Robots-Tag: noindex` assertion unchanged. No production or preview behavior changes, and `SITE_BASE_PATH` handling stays intact.
+
+The frozen install places dependencies but its prepare script fails because Lefthook rejects the server's global `core.hooksPath`. The formatter, linter and focused test then stop at `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN`, before running. These existing setup faults are recorded before retrying the frozen install with `--ignore-scripts`. No shared Git setting is changed. The default shell has Node 22 and lacks pnpm on PATH; use the existing local pnpm and Node 24.18.0 installations for permitted checks.
+
+### Local verification
+
+- The frozen install with `--ignore-scripts` succeeds. Changed-file Oxfmt, changed-file Oxlint and `git diff --check` pass under Node 24.18.0.
+- `pnpm --filter @hypertask-docs/site exec vitest run test/reader-asset-headers.test.ts` fails during collection because `@hypertask-docs/core/changelog` points to absent compiled workspace output. No tests run. Record this clean-clone setup fault for the orchestrator; do not build or substitute generated output locally.
+- The failed infra test requires a Vite build and is not run locally. The full suite, typecheck, browser verifier and all builds stay on GitHub. No dev server, deploy, Cloudflare, Alchemy or wrangler command runs.
+- No public content changes, so `pnpm git-snapshot` is not needed. No HTML, CSS or client-side JavaScript is written, so this follow-up needs no additional Modern Web Guidance guide.
+- `find-the-cause-first` changes the repair from adding noindex to production into correcting the stale production discriminator. `tests-detect-broken-behavior` keeps both preview noindex assertions intact. `check-the-actual-artifact` prevents claiming a passing build or runtime check from this source-only correction.
+
 ## Asset and metadata follow-up
 
 Job `143043687867` at `34a1505` fails two site tests, the emitted Markdown parity check and production prompt origin check. Its full log also records a web `reader-error-pages.test.ts` metadata failure before Turbo stops the run.
