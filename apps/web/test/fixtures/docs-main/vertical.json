@@ -1,0 +1,170 @@
+[
+  {
+    "path": "features/agents",
+    "width": 1440,
+    "headings": [
+      {
+        "text": "Create and configure agents",
+        "y": 0.0
+      },
+      {
+        "text": "Agent status",
+        "y": 908.25
+      },
+      {
+        "text": "Board card agent status",
+        "y": 1252.734375
+      },
+      {
+        "text": "Agent reactions",
+        "y": 1689.21875
+      },
+      {
+        "text": "Agent notifications",
+        "y": 2143.703125
+      },
+      {
+        "text": "Guest Hyper AI seeded notifications",
+        "y": 2344.203125
+      },
+      {
+        "text": "Agent Connected and First Task email messages",
+        "y": 2490.5
+      },
+      {
+        "text": "Clear refusals for invalid actions",
+        "y": 2790.796875
+      },
+      {
+        "text": "Agent chat polling behavior",
+        "y": 3203.28125
+      },
+      {
+        "text": "Writing check",
+        "y": 3391.78125
+      },
+      {
+        "text": "Agent governance",
+        "y": 3632.28125
+      }
+    ]
+  },
+  {
+    "path": "getting-started/quickstart",
+    "width": 1440,
+    "headings": [
+      {
+        "text": "For humans",
+        "y": 0.0
+      },
+      {
+        "text": "For AI agents (MCP)",
+        "y": 986.5
+      },
+      {
+        "text": "Get your API key",
+        "y": 1135.0
+      },
+      {
+        "text": "Connect your client",
+        "y": 1461.28125
+      },
+      {
+        "text": "Verify the connection",
+        "y": 2007.796875
+      },
+      {
+        "text": "Your first task workflow",
+        "y": 2524.84375
+      },
+      {
+        "text": "Next steps",
+        "y": 3161.34375
+      }
+    ]
+  },
+  {
+    "path": "features/agents",
+    "width": 390,
+    "headings": [
+      {
+        "text": "Create and configure agents",
+        "y": 0.0
+      },
+      {
+        "text": "Agent status",
+        "y": 1475.25
+      },
+      {
+        "text": "Board card agent status",
+        "y": 1960.734375
+      },
+      {
+        "text": "Agent reactions",
+        "y": 2590.21875
+      },
+      {
+        "text": "Agent notifications",
+        "y": 3237.703125
+      },
+      {
+        "text": "Guest Hyper AI seeded notifications",
+        "y": 3532.703125
+      },
+      {
+        "text": "Agent Connected and First Task email messages",
+        "y": 3772.296875
+      },
+      {
+        "text": "Clear refusals for invalid actions",
+        "y": 4264.390625
+      },
+      {
+        "text": "Agent chat polling behavior",
+        "y": 4853.875
+      },
+      {
+        "text": "Writing check",
+        "y": 5141.375
+      },
+      {
+        "text": "Agent governance",
+        "y": 5496.875
+      }
+    ]
+  },
+  {
+    "path": "getting-started/quickstart",
+    "width": 390,
+    "headings": [
+      {
+        "text": "For humans",
+        "y": 0.0
+      },
+      {
+        "text": "For AI agents (MCP)",
+        "y": 1569.5
+      },
+      {
+        "text": "Get your API key",
+        "y": 1760.5
+      },
+      {
+        "text": "Connect your client",
+        "y": 2118.28125
+      },
+      {
+        "text": "Verify the connection",
+        "y": 2775.484375
+      },
+      {
+        "text": "Your first task workflow",
+        "y": 3405.53125
+      },
+      {
+        "text": "Next steps",
+        "y": 4287.03125
+      }
+    ]
+  }
+]

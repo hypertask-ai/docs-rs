@@ -341,6 +341,10 @@ body > .docs-layout {
   padding-inline-start: 40px;
 }
 
+.docs-main li {
+  overflow-wrap: anywhere;
+}
+
 .docs-main li + li:not(:where([role="presentation"])) {
   margin-top: 4px;
 }
@@ -399,19 +403,20 @@ body > .docs-layout {
 
 .docs-main pre {
   background: #111113;
-  border: 1px solid #222226;
+  border: 2px solid #222226;
   border-radius: 10px;
   color: #f4f4f7;
   font:
     400 13px/1.75 "IBM Plex Mono",
     monospace;
-  margin: 0 0 16px;
+  margin: 16px 0 0;
   overflow-x: auto;
-  padding: 14px 16px;
+  padding: 12px 16px;
   tab-size: 2;
 }
 
 .docs-main pre code {
+  display: block;
   background: transparent;
   border: 0;
   color: inherit;
@@ -421,11 +426,20 @@ body > .docs-layout {
 }
 
 .docs-main .frame {
-  margin: 0 0 16px;
+  border: 1px solid #222226;
+  border-radius: 10px;
+  margin: 16px 0 0;
+  overflow: hidden;
 }
 
 .docs-main .frame pre {
+  border-width: 1px;
+  border-radius: 0;
   margin: 0;
+}
+
+.docs-main .frame.is-terminal pre {
+  border-top-width: 0;
 }
 
 .docs-main .frame .header {
@@ -477,12 +491,20 @@ body > .docs-layout {
   color: #a1a1aa;
   font-size: 14px;
   line-height: 26px;
-  margin: 16px 0;
+  margin: 16px 0 0;
   padding: 14px 16px;
 }
 
+.docs-main .table-wrapper {
+  margin: 16px 0 0;
+}
+
+.docs-main .table-wrapper table {
+  margin: 0;
+}
+
 .docs-main table {
-  border-collapse: collapse;
+  border-collapse: separate;
   border-spacing: 0;
   display: block;
   margin: 16px 0 0;
@@ -518,9 +540,11 @@ body > .docs-layout {
   display: table-cell;
   font-size: 16px;
   line-height: 26px;
+  overflow-wrap: inherit;
   padding: 8px 16px;
   text-align: left;
   vertical-align: baseline;
+  white-space: normal;
 }
 
 .docs-main :is(th, td):first-child {
@@ -691,6 +715,7 @@ body > .docs-layout {
 }
 
 .docs-main .docs-steps > ol > li {
+  box-sizing: border-box;
   counter-increment: docs-step;
   margin-top: 0;
   min-height: 34px;
@@ -727,35 +752,44 @@ body > .docs-layout {
 }
 
 .docs-main .docs-steps > ol > li > :first-child {
+  margin-bottom: 1px;
   margin-top: 0;
   transform: translateY(1px);
 }
 
-.docs-main .docs-steps > ol > li > :last-child:not(ul, ol) {
+.docs-main
+  .docs-steps
+  > ol
+  > li
+  > :last-child:not(ul, ol, a, strong, em, del, span, input, code, br) {
   margin-bottom: 20px;
 }
 
+.docs-main .docs-tabs {
+  margin: 16px 0 0;
+}
+
 .docs-main .docs-tabs > ul {
-  border-bottom: 1px solid #222226;
+  border-bottom: 2px solid #222226;
   display: flex;
-  gap: 20px;
+  gap: 0;
   list-style: none;
   margin: 0 0 16px;
   padding: 0;
 }
 
-.docs-main .docs-tabs > ul a {
-  border-bottom: 2px solid transparent;
-  color: #a1a1aa;
-  display: block;
-  font-weight: 500;
-  padding: 8px 0;
-  text-decoration: none;
+.docs-main .docs-tabs > ul > li {
+  display: flex;
 }
 
-.docs-main .docs-tabs > ul a[aria-selected="true"] {
-  border-bottom-color: #d97757;
-  color: #f4f4f7;
+.docs-main .docs-tabs [role="tab"] {
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.275rem 1.25rem;
+}
+
+.docs-main .docs-tab > :first-child {
+  margin-top: 0;
 }
 
 .docs-main .docs-tab[hidden] {
