@@ -46,7 +46,7 @@ export const changelogIndexHtml = (entries: readonly ChangelogEntryValue[]) => {
           (entry) => `<article class="changelog-card">
 <time datetime="${entry.date}">${formatDate(entry.date)}</time>
 <h3><a href="/changelog/${escapeHtmlAttribute(entry.id)}/">${escapeHtmlText(entry.title)}</a></h3>
-${tagsHtml(entry.tags)}<p>${escapeHtmlText(entry.summary)}</p>
+${tagsHtml(entry.tags)}<p>${escapeHtmlText(entry.summary).replaceAll(/\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b/giu, (email) => `<a href="mailto:${email}">[email&#160;protected]</a>`)}</p>
 <a class="changelog-more" href="/changelog/${escapeHtmlAttribute(entry.id)}/" aria-label="Read more: ${escapeHtmlAttribute(entry.title)}">Read more <span aria-hidden="true">→</span></a>
 </article>`
         )

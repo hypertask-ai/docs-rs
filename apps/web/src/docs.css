@@ -70,54 +70,6 @@
     U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url("./fonts/ibm-plex-sans-latin.woff2") format("woff2");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
-    U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url("./fonts/ibm-plex-sans-latin-ext.woff2") format("woff2");
-  unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
-    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
-    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: "Newsreader";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("./fonts/newsreader-400-latin.woff2") format("woff2");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
-    U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: "Newsreader";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("./fonts/newsreader-400-latin-ext.woff2") format("woff2");
-  unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
-    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
-    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
 :root {
   color-scheme: dark;
 }
@@ -125,7 +77,7 @@
 html {
   background: #0a0a0b;
   font:
-    16px/26px "IBM Plex Sans",
+    16px/1.75 "IBM Plex Sans",
     sans-serif;
   overflow-wrap: normal;
 }
@@ -133,9 +85,9 @@ html {
 body {
   background: #0a0a0b;
   color: #a1a1aa;
-  font-family: "IBM Plex Sans", sans-serif;
-  font-size: 16px;
-  line-height: 26px;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.75;
   margin: 0;
   padding-block: 0;
 }
@@ -148,9 +100,6 @@ body > .docs-layout {
 
 .docs-layout {
   background: #0a0a0b;
-  font:
-    16px/26px "IBM Plex Sans",
-    sans-serif;
   min-height: 100vh;
 }
 
@@ -240,12 +189,14 @@ body > .docs-layout {
 }
 
 .docs-pane {
+  display: block;
   min-width: 0;
   padding: 48px 24px 64px;
 }
 
 .docs-main {
   display: block;
+  line-height: 26px;
   margin: 0;
   min-width: 0;
   padding: 0;
@@ -344,13 +295,50 @@ body > .docs-layout {
 }
 
 .docs-main p:not(:where(.docs-aside p)) {
-  margin: 0 0 16px;
+  margin: 16px 0 0;
+}
+
+.docs-main h1 + p {
+  margin-top: 0;
+}
+
+.docs-main .sl-heading-wrapper {
+  line-height: 1.2;
+  margin-top: 16px;
+}
+
+.docs-main .sl-heading-wrapper:has(> h2) {
+  font-size: 35px;
+}
+
+.docs-main .sl-heading-wrapper:has(> h3) {
+  font-size: 29px;
+}
+
+.docs-main .sl-heading-wrapper:has(> h4) {
+  font-size: 24px;
+}
+
+.docs-main .sl-heading-wrapper > :is(h2, h3, h4, h5, h6) {
+  display: inline;
+  margin: 0;
+  padding-inline-end: 1.0775em;
+}
+
+.docs-main
+  :not(h1, h2, h3, h4, h5, h6, .sl-heading-wrapper)
+  + .sl-heading-wrapper {
+  margin-top: 1.5em;
+}
+
+.docs-main h1 + .sl-heading-wrapper {
+  margin-top: 24px;
 }
 
 .docs-main ul,
 .docs-main ol {
-  margin: 0 0 16px;
-  padding-inline-start: 24px;
+  margin: 16px 0 0;
+  padding-inline-start: 40px;
 }
 
 .docs-main li + li:not(:where([role="presentation"])) {
@@ -400,13 +388,13 @@ body > .docs-layout {
 }
 
 .docs-main code {
-  background: #111113;
-  border: 1px solid #222226;
-  border-radius: 4px;
-  color: #f4f4f7;
+  background: #222226;
+  border: 0;
+  color: inherit;
   font-family: "IBM Plex Mono", monospace;
   font-size: 13px;
-  padding: 0.1em 0.3em;
+  margin-block: -2px;
+  padding: 2px 6px;
 }
 
 .docs-main pre {
@@ -415,7 +403,7 @@ body > .docs-layout {
   border-radius: 10px;
   color: #f4f4f7;
   font:
-    400 13px/1.6 "IBM Plex Mono",
+    400 13px/1.75 "IBM Plex Mono",
     monospace;
   margin: 0 0 16px;
   overflow-x: auto;
@@ -428,6 +416,7 @@ body > .docs-layout {
   border: 0;
   color: inherit;
   font: inherit;
+  margin: 0;
   padding: 0;
 }
 
@@ -494,21 +483,56 @@ body > .docs-layout {
 
 .docs-main table {
   border-collapse: collapse;
+  border-spacing: 0;
   display: block;
-  margin: 0 0 16px;
+  margin: 16px 0 0;
   max-width: 100%;
   overflow-x: auto;
   width: 100%;
 }
 
+.docs-main thead {
+  clip-path: none;
+  display: table-header-group;
+  height: auto;
+  overflow: visible;
+  position: static;
+  white-space: normal;
+  width: auto;
+}
+
+.docs-main tbody {
+  display: table-row-group;
+}
+
+.docs-main tr {
+  border: 0;
+  display: table-row;
+  margin: 0;
+}
+
 .docs-main th,
 .docs-main td {
   border: 0;
+  border-bottom: 1px solid #222226;
+  display: table-cell;
   font-size: 16px;
   line-height: 26px;
-  padding: 8px 16px 8px 0;
+  padding: 8px 16px;
   text-align: left;
-  vertical-align: top;
+  vertical-align: baseline;
+}
+
+.docs-main :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.docs-main :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.docs-main td[data-label]::before {
+  content: none;
 }
 
 .docs-main th {
@@ -660,24 +684,55 @@ body > .docs-layout {
   margin: 8px 0 0;
 }
 
-.docs-main .docs-steps {
+.docs-main .docs-steps > ol {
   counter-reset: docs-step;
   list-style: none;
   padding-inline-start: 0;
 }
 
-.docs-main .docs-steps > li {
+.docs-main .docs-steps > ol > li {
   counter-increment: docs-step;
-  padding-inline-start: 32px;
+  margin-top: 0;
+  min-height: 34px;
+  padding-bottom: 1px;
+  padding-inline-start: 44px;
   position: relative;
 }
 
-.docs-main .docs-steps > li::before {
-  color: #d97757;
+.docs-main .docs-steps > ol > li::before {
+  background: #111113;
+  border-radius: 99rem;
+  box-shadow: inset 0 0 0 1px #222226;
+  color: #f4f4f7;
   content: counter(docs-step);
+  font-size: 13px;
   font-weight: 600;
-  left: 0;
+  height: 28px;
+  inset-inline-start: 0;
+  line-height: 28px;
   position: absolute;
+  text-align: center;
+  top: 0;
+  width: 28px;
+}
+
+.docs-main .docs-steps > ol > li::after {
+  background: #222226;
+  bottom: 6px;
+  content: "";
+  inset-inline-start: 13.5px;
+  position: absolute;
+  top: 34px;
+  width: 1px;
+}
+
+.docs-main .docs-steps > ol > li > :first-child {
+  margin-top: 0;
+  transform: translateY(1px);
+}
+
+.docs-main .docs-steps > ol > li > :last-child:not(ul, ol) {
+  margin-bottom: 20px;
 }
 
 .docs-main .docs-tabs > ul {
@@ -765,9 +820,10 @@ body > .docs-layout {
 }
 
 button.docs-action {
-  font:
-    500 0.8rem/1 "IBM Plex Sans",
-    sans-serif;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1;
 }
 
 .docs-search-icon {
@@ -1065,6 +1121,14 @@ button.docs-action {
   .docs-main h3 {
     font-size: 24px;
     line-height: 28.8px;
+  }
+
+  .docs-main .sl-heading-wrapper:has(> h2) {
+    font-size: 29px;
+  }
+
+  .docs-main .sl-heading-wrapper:has(> h3) {
+    font-size: 24px;
   }
 
   .docs-main .interface-cards {

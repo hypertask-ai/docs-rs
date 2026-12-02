@@ -123,6 +123,7 @@ export const docsChrome = stylex.create({
     letterSpacing: "0.08em",
     lineHeight: "16px",
     marginBottom: "12px",
+    marginTop: "24px",
     textTransform: "uppercase",
   },
   openApp: {
