@@ -11,12 +11,43 @@ import {
   changelogCountLabel,
 } from "../src/client/changelog-filter.js";
 
-const rectOf = (page: Page, selector: string) =>
-  page.evaluate(
-    (css) =>
-      document.querySelector(css)?.getBoundingClientRect().toJSON() ?? null,
-    selector
-  );
+interface Box {
+  readonly bottom: number;
+  readonly height: number;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+}
+
+interface IndexCount {
+  readonly cardCount: number;
+  readonly countLive: string | null;
+  readonly countRole: string | null;
+  readonly countText: string;
+  readonly filterDisplay: string | null;
+  readonly labelText: string;
+  readonly options: readonly string[];
+  readonly taggedCards: number;
+}
+
+const zeroBox: Box = { bottom: 0, height: 0, left: 0, right: 0, top: 0 };
+
+const boxOf = async (page: Page, selector: string): Promise<Box> => {
+  const found = await page.evaluate((css) => {
+    const element = document.querySelector(css);
+
+    if (element === null) {
+      return null;
+    }
+
+    const { bottom, height, left, right, top } =
+      element.getBoundingClientRect();
+
+    return { bottom, height, left, right, top };
+  }, selector);
+
+  return found === null ? zeroBox : found;
+};
 
 const entry = "changelog/2026-08-04-agent-mentions-notify-people-3cb83f";
 
@@ -28,6 +59,20 @@ let browser: Browser;
 let prepared = "";
 
 let preparedIndex = "";
+
+const indexPage = async (): Promise<Page> => {
+  const page = await browser.newPage({
+    viewport: { height: 900, width: 1440 },
+  });
+
+  onTestFinished(() => page.close());
+
+  await page.route("**/*", (route) => route.abort());
+
+  await page.setContent(preparedIndex);
+
+  return page;
+};
 
 const documentFor = async (html: string) => {
   const hrefs = [...html.matchAll(stylesheetLink)].map(
@@ -198,26 +243,17 @@ it("the built changelog entry keeps the page actions inside the column and the l
   expect(measured.contentToFooter).toBeCloseTo(219, 2);
 });
 
-it("the built changelog index shows the area filter and its count line", async () => {
-  const page = await browser.newPage({
-    viewport: { height: 900, width: 1440 },
-  });
+const indexCount = async () => {
+  const page = await indexPage();
 
-  onTestFinished(() => page.close());
-
-  await page.route("**/*", (route) => route.abort());
-
-  await page.setContent(preparedIndex);
-
-  const shown = await page.evaluate(() => {
-    const filter = document.querySelector(".changelog-filter");
-    const label = document.querySelector(".changelog-filter label");
+  const shown = await page.evaluate((): IndexCount => {
     const select = document.querySelector<HTMLSelectElement>("#area-filter");
+    const filter = document.querySelector(".changelog-filter");
     const count = document.querySelector(".changelog-count");
-    const cards = [...document.querySelectorAll(".changelog-card")];
+    const label = document.querySelector(".changelog-filter label");
 
     return {
-      cardCount: cards.length,
+      cardCount: document.querySelectorAll(".changelog-card").length,
       countLive: count?.getAttribute("aria-live") ?? null,
       countRole: count?.getAttribute("role") ?? null,
       countText: (count?.textContent ?? "").trim(),
@@ -229,10 +265,16 @@ it("the built changelog index shows the area filter and its count line", async (
           : [...select.options].map((option) =>
               (option.textContent ?? "").trim()
             ),
-      taggedCards: cards.filter((card) => Object.hasOwn(card.dataset, "tags"))
+      taggedCards: document.querySelectorAll(".changelog-card[data-tags]")
         .length,
     };
   });
+
+  return shown;
+};
+
+it("the built changelog index shows the visible area filter and its count line", async () => {
+  const shown = await indexCount();
 
   expect(shown.filterDisplay).toBe("grid");
   expect(shown.labelText).toBe("Filter by area");
@@ -244,40 +286,35 @@ it("the built changelog index shows the area filter and its count line", async (
   expect(shown.countLive).toBe("polite");
 });
 
-it("the built changelog index puts the RSS link beside the filter and the kicker on the column", async () => {
-  const page = await browser.newPage({
-    viewport: { height: 900, width: 1440 },
-  });
+it("the built changelog index puts the RSS link on the same row as the filter", async () => {
+  const page = await indexPage();
 
-  onTestFinished(() => page.close());
-
-  await page.route("**/*", (route) => route.abort());
-
-  await page.setContent(preparedIndex);
-
-  const [kicker, main, rss, select] = await Promise.all([
-    rectOf(page, ".docs-kicker"),
-    rectOf(page, ".docs-main"),
-    rectOf(page, ".changelog-rss"),
-    rectOf(page, "#area-filter"),
+  const [rss, select] = await Promise.all([
+    boxOf(page, ".changelog-rss"),
+    boxOf(page, "#area-filter"),
   ]);
 
-  expect(kicker).not.toBeNull();
-  expect(main).not.toBeNull();
-  expect(rss).not.toBeNull();
-  expect(select).not.toBeNull();
-
-  expect(select?.height ?? 0).toBeGreaterThanOrEqual(44);
-  expect(select?.height ?? 0).toBeLessThan(60);
-  expect(rss?.height ?? 0).toBeGreaterThanOrEqual(44);
-  expect(rss?.height ?? 0).toBeLessThan(60);
-  expect(Math.max(select?.top ?? 0, rss?.top ?? 0)).toBeLessThan(
-    Math.min(select?.bottom ?? 0, rss?.bottom ?? 0)
+  expect(select.height).toBeGreaterThanOrEqual(44);
+  expect(select.height).toBeLessThan(60);
+  expect(rss.height).toBeGreaterThanOrEqual(44);
+  expect(rss.height).toBeLessThan(60);
+  expect(Math.max(select.top, rss.top)).toBeLessThan(
+    Math.min(select.bottom, rss.bottom)
   );
-  expect(rss?.left ?? 0).toBeGreaterThan(select?.right ?? 0);
-  expect(rss?.right ?? 0).toBe(1232);
-  expect(kicker?.left).toBe(main?.left);
-  expect(main?.left).toBe(208);
+  expect(rss.left).toBeGreaterThan(select.right);
+  expect(rss.right).toBe(1232);
+});
+
+it("the built changelog index aligns the kicker with the main column", async () => {
+  const page = await indexPage();
+
+  const [kicker, main] = await Promise.all([
+    boxOf(page, ".docs-kicker"),
+    boxOf(page, ".docs-main"),
+  ]);
+
+  expect(main.left).toBe(208);
+  expect(kicker.left).toBe(main.left);
 });
 
 it("the changelog filter counts the cards it keeps and names the chosen area", () => {
