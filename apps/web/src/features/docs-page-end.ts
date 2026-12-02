@@ -99,7 +99,7 @@ export const docsPagination = <Message>(
               h.AriaLabel("Previous and next pages"),
               h.Class(`${className(docsChrome.pagination)} docs-pagination`),
             ],
-            links
+            links.flatMap((link) => [link, " "] as const)
           );
     },
   });

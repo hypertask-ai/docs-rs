@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Array, Option } from "effect";
 import type { Document, Html, HtmlBuilder } from "foldkit/html";
 
+import { isDocsPageRoute } from "../../../site/src/docs-page-routes.js";
 import { Message } from "../client/reader/message.js";
 import type { ReaderMessage } from "../client/reader/message.js";
 import {
@@ -14,6 +15,7 @@ import {
 } from "../client/reader/model.js";
 import type { ReaderModel } from "../client/reader/model.js";
 import { docsHead, docsPageTitleFromDocumentTitle } from "../docs-head.js";
+import { addSiteBasePath } from "../site-base-path.js";
 import { siteBasePath, siteBuilder } from "../site-base.js";
 import {
   docsActions,
@@ -258,7 +260,7 @@ const bodyView = (
           node,
           h,
           (id, primary) => readerCopyControl(model, h, id, primary),
-          docsHasContentsList(model.page.path),
+          model.page.status === 200 && docsHasContentsList(model.page.path),
           model
         )
       ),
@@ -360,9 +362,13 @@ const bibliographyView = (
 const readerDocument = (
   model: ReaderModel,
   h: HtmlBuilder<ReaderMessage>,
-  subview: ReaderSubviewResolver
+  subview: ReaderSubviewResolver,
+  basePath: string
 ): Document => {
   const group = docsGroupForPath(model.page.path);
+
+  const docsPage =
+    model.page.status === 200 && isDocsPageRoute(model.page.path);
 
   const toc = docsHasContentsList(model.page.path)
     ? Option.match(model.references, {
@@ -413,13 +419,17 @@ const readerDocument = (
         [h.Class("docs-body")],
         [
           docsSidebar(model.page.path, h),
-          h.div(
-            [h.Class("docs-pane")],
+          (docsPage ? h.main : h.div)(
+            [
+              h.Class(
+                `${stylex.props(docsChrome.pane).className ?? ""} docs-pane`
+              ),
+            ],
             [
               docsActions(
                 {
                   copyStatus: copyStatusOf(model, pageCopyId),
-                  markdownUrl: `${model.origin}${docsPageMarkdownPath(model.page.path)}`,
+                  markdownUrl: `${model.origin}${addSiteBasePath(basePath, docsPageMarkdownPath(model.page.path))}`,
                   onCopyPage: () => Message.ClickedCopyPage(),
                 },
                 h
@@ -427,7 +437,7 @@ const readerDocument = (
               ...(group === undefined
                 ? []
                 : [h.div([h.Class(kickerClass)], [group.label])]),
-              h.main(
+              (docsPage ? h.div : h.main)(
                 [
                   h.Id(TOP_ANCHOR_ID),
                   h.DataAttribute("path", model.page.path),
@@ -440,13 +450,15 @@ const readerDocument = (
                     onSome: (title) => [readerNewsCallout(title, h)],
                   }),
                   ...(group === undefined ? breadcrumbView(model, h) : []),
-                  ...bodyView(model, h, subview),
+                  ...bodyView(model, h, subview).flatMap((node) =>
+                    docsPage ? ([node, " "] as const) : [node]
+                  ),
                   ...bibliographyView(model, h),
                   ...readerReferences(model, h),
                 ]
               ),
               ...(pagination === null ? [] : [pagination]),
-            ]
+            ].flatMap((node) => [node, " "] as const)
           ),
           ...(toc === null ? [] : [toc]),
         ]
@@ -499,7 +511,8 @@ export const buildReaderViewAt =
     readerDocument(
       model,
       siteBuilder(basePath, h),
-      buildSubviewResolver(subviews)
+      buildSubviewResolver(subviews),
+      basePath
     );
 
 export const buildReaderView = (subviews: Partial<ReaderSubviewViews>) =>

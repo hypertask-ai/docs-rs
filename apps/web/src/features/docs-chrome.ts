@@ -633,7 +633,7 @@ export const docsActions = <Message>(
         ],
         ["View as markdown"]
       ),
-    ]
+    ].flatMap((action) => [action, " "] as const)
   );
 };
 

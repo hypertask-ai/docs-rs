@@ -4,7 +4,7 @@ import { pushUrl } from "foldkit/navigation";
 
 import { DocumentQueries } from "../docs/queries.js";
 import { Message } from "./message.js";
-import { ClipboardAccess } from "./model.js";
+import { ClipboardAccess, pageCopyId } from "./model.js";
 
 class ClipboardFailure extends Schema.TaggedError<
   ClipboardFailure,
@@ -85,7 +85,7 @@ export const CopyPageMarkdown = Command.define("CopyPageMarkdown", {
 export const WaitBeforeCopyReset = Command.define("WaitBeforeCopyReset", {
   args: { id: Schema.String },
   execute: ({ id }) =>
-    Effect.sleep("2 seconds").pipe(
+    Effect.sleep(id === pageCopyId ? "1600 millis" : "2 seconds").pipe(
       Effect.as(Message.CompletedWaitBeforeCopyReset({ id }))
     ),
   messages: [Message.CompletedWaitBeforeCopyReset],

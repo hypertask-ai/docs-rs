@@ -12,13 +12,15 @@ import {
 
 import { ReaderBlock } from "../src/client/reader-document.js";
 import {
+  CopyPageMarkdown,
   CopyReaderText,
   WaitBeforeCopyReset,
 } from "../src/client/reader/command.js";
 import { Message } from "../src/client/reader/message.js";
-import { ClipboardAccess } from "../src/client/reader/model.js";
+import { ClipboardAccess, pageCopyId } from "../src/client/reader/model.js";
 import { update } from "../src/client/reader/update.js";
 import { view } from "../src/features/reader-subviews-client.js";
+import { withSiteBasePath } from "../src/site-base.js";
 import { promptFixture, readerModelFixture } from "./reader-fixture.js";
 
 const { id, label, text: promptText } = promptFixture;
@@ -87,6 +89,37 @@ it("a failed copy tells the reader to copy by hand and allows a retry", () => {
       Message.CompletedWaitBeforeCopyReset({ id })
     )
   );
+});
+
+it("copy page fetches this page's markdown and shows success or failure before resetting", () => {
+  const pageCopyButton = role("button", { name: "Copy page as markdown" });
+
+  for (const succeeded of [true, false]) {
+    scene(
+      { update, view },
+      given(clipboardReady),
+      click(pageCopyButton),
+      Command.expectExact(
+        CopyPageMarkdown({
+          url: `https://ratstack.sh${withSiteBasePath("/llms-full.txt")}`,
+        })
+      ),
+      Command.resolve(
+        CopyPageMarkdown,
+        succeeded ? Message.SucceededCopyPage() : Message.FailedCopyPage()
+      ),
+      expect(pageCopyButton).toContainText(
+        succeeded ? "Copied" : "Copy failed"
+      ),
+      Command.expectExact(WaitBeforeCopyReset({ id: pageCopyId })),
+      Command.resolve(
+        WaitBeforeCopyReset,
+        Message.CompletedWaitBeforeCopyReset({ id: pageCopyId })
+      ),
+      expect(pageCopyButton).toContainText("Copy page"),
+      Command.expectNone()
+    );
+  }
 });
 
 it("a page whose built references are missing still renders and names each gap", () => {

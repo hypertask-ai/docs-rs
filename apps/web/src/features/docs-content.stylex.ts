@@ -29,6 +29,7 @@ export const docsContent = stylex.create({
     marginRight: "8px",
   },
   asideTitleTip: { color: "hsl(281, 82%, 89%)" },
+  codeLine: { display: "block", minHeight: "1lh" },
   tab: {
     backgroundColor: "transparent",
     borderBottomColor: "transparent",

@@ -36,7 +36,7 @@ export const docsChrome = stylex.create({
     flexWrap: "wrap",
     gap: "0.4rem",
     justifyContent: "flex-end",
-    margin: "0.75rem 0 1.25rem",
+    margin: "0 0 0.5rem",
   },
   brand: {
     alignItems: "center",
@@ -58,7 +58,6 @@ export const docsChrome = stylex.create({
     textAlign: "center",
   },
   glyph: { height: "26px", objectFit: "contain", width: "22px" },
-
   groupCaret: { flexShrink: 0 },
   groupLabel: {
     alignItems: "center",
@@ -175,6 +174,7 @@ export const docsChrome = stylex.create({
     fontSize: "1.5rem",
     lineHeight: 1.2,
   },
+  pane: { display: "block" },
   search: {
     ":hover": { borderColor: docs.text, color: docs.textStrong },
     alignItems: "center",
