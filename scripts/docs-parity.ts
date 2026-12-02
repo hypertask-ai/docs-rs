@@ -7,6 +7,7 @@ import { chromium } from "playwright";
 import type { BrowserContext, Page } from "playwright";
 import { PNG } from "pngjs";
 
+import { parityPageText } from "../apps/site/scripts/docs-parity-text.ts";
 import { docsParityUrl } from "./docs-parity-url.ts";
 
 interface Capture {
@@ -156,10 +157,10 @@ const fileNameFor = (pagePath: string): string => {
 // @effect-diagnostics-next-line asyncFunction:off -- Playwright reads page text through Promises outside an Effect runtime.
 const visibleText = async (page: Page): Promise<string> => {
   const raw = await page.evaluate<string | null>(
-    "(document.querySelector('main') ?? document.body).textContent"
+    "(document.querySelector('main') ?? document.body).outerHTML"
   );
 
-  return (raw ?? "").replaceAll(/\s+/gu, " ").trim();
+  return parityPageText(raw ?? "");
 };
 
 // @effect-diagnostics-next-line asyncFunction:off -- Playwright is Promise based and this Node CLI drives it outside an Effect runtime.
