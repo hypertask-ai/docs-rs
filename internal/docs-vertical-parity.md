@@ -58,7 +58,7 @@ Report these setup faults on the Hypertask Rat Stack board through the orchestra
 - The pinned install's `prepare` step patched TypeScript but failed at `lefthook install` because the host has a global `core.hooksPath`. No hook path was changed. Repeating the frozen install with `--ignore-scripts` completed dependency metadata after the earlier patch had succeeded.
 - The existing `docs-tabs.scene.test.ts` could not start because `@hypertask-docs/core/contracts` points at absent compiled output. The bare `pnpm git-snapshot` command failed for the same reason. A temporary, uncommitted Node resolve hook maps missing workspace outputs to the source paths already declared in their manifests. This permits the explicitly allowed snapshot command without compiling packages. Missing pinned Git objects were fetched with the repo's `pnpm sources:fetch` command.
 
-`pnpm git-snapshot` completed through that source resolver. It is rerun after the code commit, with the resulting snapshot committed last. Existing learn-coverage warnings were not changed.
+`pnpm git-snapshot` completed through that source resolver. A repeat after the code commit produced an unchanged `.brain/data/git-snapshot.json`, so there is no snapshot-only diff to commit. Existing learn-coverage warnings were not changed.
 
 Oxfmt and Oxlint run on the changed files. Full builds, the full test suite, typecheck, the dev server, deployment, and Cloudflare operations are skipped by the worker brief. GitHub checks and the independent verifier judge this PR's build. This worker does not wait for them.
 
