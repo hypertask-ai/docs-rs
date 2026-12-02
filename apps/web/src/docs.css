@@ -780,11 +780,11 @@ body > .docs-layout {
 }
 
 .docs-main .docs-tabs > ul {
-  border-bottom: 2px solid #222226;
+  border-bottom: 2px solid #343842;
   display: flex;
   gap: 0;
   list-style: none;
-  margin: 0 0 16px;
+  margin: 0 0 1rem;
   padding: 0;
 }
 
@@ -793,9 +793,24 @@ body > .docs-layout {
 }
 
 .docs-main .docs-tabs [role="tab"] {
-  font-weight: 600;
+  align-items: center;
+  box-shadow: 0 2px 0 #343842;
+  color: #a1a1aa;
+  display: flex;
+  font-weight: 400;
+  gap: 0.5rem;
   line-height: 1.2;
   padding: 0.275rem 1.25rem;
+  text-decoration: underline;
+  text-decoration-color: #d97757;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.docs-main .docs-tabs [role="tab"][aria-selected="true"] {
+  box-shadow: 0 2px 0 #d97757;
+  color: #fff;
+  font-weight: 600;
 }
 
 .docs-main .docs-tab > :first-child {
