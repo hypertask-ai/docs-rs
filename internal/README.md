@@ -14,3 +14,4 @@ Ported from the old docs repository, `hypertask-ai/docs`, default branch, on 202
 - `mcp/agent-team.md`: agent team, board 15 lanes and the Board Maintainer runbook
 
 - `docs-subpages-404.md`: missing preview pages, source trace, publish-check gap and verification limits
+- `docs-vertical-parity.md`: measured block spacing, heading-position regression tests, and verification limits
