@@ -9,17 +9,25 @@ import { docsRatstackRoute } from "../src/docs-ratstack-route.js";
 it("the published docs route names the same prefix the site build mounts at", () => {
   const route = docsRatstackRoute("/ratstack");
 
-  expect(route.pattern).toStrictEqual(`docs.hypertask.ai${route.basePath}*`);
-  expect(route.pattern).toStrictEqual("docs.hypertask.ai/ratstack*");
-  expect(route.zoneName).toStrictEqual("hypertask.ai");
+  expect(route).toStrictEqual({
+    basePath: "/ratstack",
+    pattern: "docs.hypertask.ai/ratstack*",
+    zoneName: "hypertask.ai",
+  });
 });
 
-it("the published docs route follows a trailing slash and refuses the origin root", () => {
+it("the published docs route normalizes trailing slashes and accepts the origin root", () => {
   expect(docsRatstackRoute("/ratstack/").pattern).toStrictEqual(
     "docs.hypertask.ai/ratstack*"
   );
-  expect(() => docsRatstackRoute("")).toThrow(/SITE_BASE_PATH/u);
-  expect(() => docsRatstackRoute("/")).toThrow(/SITE_BASE_PATH/u);
+
+  for (const basePath of ["", "/"]) {
+    expect(docsRatstackRoute(basePath)).toStrictEqual({
+      basePath: "",
+      pattern: "docs.hypertask.ai/*",
+      zoneName: "hypertask.ai",
+    });
+  }
 });
 
 it("the publish stack accepts only the docs Worker and its RPC backend", () => {

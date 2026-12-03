@@ -126,6 +126,47 @@ it("names a repeated address once per file", () => {
   ).toStrictEqual(["ratstack/index.html points at /log"]);
 });
 
+it.effect("rejects preview paths and template canonicals in a live build", () =>
+  Effect.gen(function* refusedLiveBuild() {
+    const error = yield* Effect.flip(
+      requireBasePathAddresses("", [
+        {
+          file: "index.html",
+          text: '<link rel="canonical" href="https://ratstack.sh/"><a href="/ratstack/getting-started/">Start</a>',
+        },
+        {
+          file: "assets/entry.js",
+          text: 'fetch("/ratstack/rpc")',
+        },
+        {
+          file: "assets/entry.css",
+          text: "main { background: url(/ratstack/screenshots/board.png) }",
+        },
+      ])
+    );
+
+    expect(error.message).toContain("index.html contains /ratstack/");
+    expect(error.message).toContain("canonical https://ratstack.sh/");
+    expect(error.message).toContain("assets/entry.js contains /ratstack/");
+    expect(error.message).toContain("assets/entry.css contains /ratstack/");
+  })
+);
+
+it.effect(
+  "accepts root addresses and ordinary external links in a live build",
+  () =>
+    requireBasePathAddresses("", [
+      {
+        file: "index.html",
+        text: '<link rel="canonical" href="https://docs.hypertask.ai/"><a href="/getting-started/">Start</a><a href="https://ratstack.sh/">Rat Stack</a><script src="/assets/entry.js"></script>',
+      },
+      {
+        file: "assets/entry.css",
+        text: "main { background: url(/screenshots/board.png) }",
+      },
+    ])
+);
+
 it("reads the CNAME that keeps the publish hostname out of its zone", () => {
   expect(
     cnameInDnsAnswer(
@@ -212,6 +253,52 @@ it.effect("refuses a page whose header carries no noindex", () =>
 
     expect(error).toBeInstanceOf(RatstackPublishCheckError);
     expect(error.message).toContain("X-Robots-Tag");
+  })
+);
+
+it.effect("accepts live HTML and assets without noindex", () =>
+  Effect.gen(function* indexableLiveResponses() {
+    for (const contentType of ["text/html", "text/css", "text/javascript"]) {
+      const response = yield* expectPage(
+        "https://docs.hypertask.ai/",
+        {
+          body: "<title>Hypertask Docs</title>",
+          headers: { "content-type": contentType },
+          status: 200,
+        },
+        "index"
+      );
+
+      expect(response.status).toBe(200);
+    }
+  })
+);
+
+it.effect("rejects noindex in either the live header or robots meta tag", () =>
+  Effect.gen(function* refusedLiveNoindex() {
+    for (const source of ["header", "meta"]) {
+      const error = yield* Effect.flip(
+        expectPage(
+          "https://docs.hypertask.ai/",
+          {
+            body:
+              source === "meta"
+                ? "<meta content='NOINDEX, nofollow' name='robots'>"
+                : "<title>Hypertask Docs</title>",
+            headers: {
+              "content-type": "text/html",
+              "x-robots-tag": source === "header" ? "NOINDEX, nofollow" : "",
+            },
+            status: 200,
+          },
+          "index"
+        )
+      );
+
+      expect(error.message).toContain(
+        source === "header" ? "X-Robots-Tag" : "robots meta tag"
+      );
+    }
   })
 );
 
@@ -367,6 +454,77 @@ it.effect("requests preview and live HTML for each sampled sitemap page", () =>
       "https://docs.hypertask.ai/ratstack/features/agents/"
     );
     expect(calls).toContain("https://docs.hypertask.ai/features/agents/");
+  })
+);
+
+it.effect("verifies live sitemap pages without fetching the old site", () =>
+  Effect.gen(function* servedLiveSitemapPages() {
+    const calls: string[] = [];
+    const xml = pageSitemap.replaceAll("/ratstack", "");
+
+    const client = HttpClient.make((request) => {
+      calls.push(request.url);
+
+      return Effect.succeed(
+        HttpClientResponse.fromWeb(
+          request,
+          new Response(
+            `<title>Example | Hypertask Docs</title><link rel="canonical" href="${request.url}"><main>Documentation content</main>`,
+            { headers: { "content-type": "text/html" } }
+          )
+        )
+      );
+    });
+
+    yield* requireBuiltSitemapPages("", xml, [
+      {
+        file: "apps/web/dist/client/cli/commands/index.html",
+        text: "<title>CLI Commands | Hypertask Docs</title>",
+      },
+      {
+        file: "apps/web/dist/client/features/agents/index.html",
+        text: "<title>AI Agents | Hypertask Docs</title>",
+      },
+      {
+        file: "apps/web/dist/client/changelog/example/index.html",
+        text: "<title>Example | Hypertask Docs</title>",
+      },
+    ]);
+
+    const count = yield* verifySitemapPages("", xml).pipe(
+      Effect.provideService(HttpClient.HttpClient, client)
+    );
+
+    expect(count).toBe(3);
+    expect(calls.toSorted()).toEqual([
+      "https://docs.hypertask.ai/changelog/example/",
+      "https://docs.hypertask.ai/cli/commands/",
+      "https://docs.hypertask.ai/features/agents/",
+    ]);
+  })
+);
+
+it.effect("rejects a soft 404 in the live sitemap", () =>
+  Effect.gen(function* missingLiveSitemapPage() {
+    const client = HttpClient.make((request) =>
+      Effect.succeed(
+        HttpClientResponse.fromWeb(
+          request,
+          new Response(
+            `<title>404 | Hypertask Docs</title><link rel="canonical" href="${request.url}"><main>Page not found</main>`,
+            { headers: { "content-type": "text/html" } }
+          )
+        )
+      )
+    );
+
+    const error = yield* Effect.flip(
+      verifySitemapPages("", pageSitemap.replaceAll("/ratstack", "")).pipe(
+        Effect.provideService(HttpClient.HttpClient, client)
+      )
+    );
+
+    expect(error.message).toContain("soft 404");
   })
 );
 
