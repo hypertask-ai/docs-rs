@@ -7,6 +7,7 @@ export default defineConfig({
     ...(ultracite.ignorePatterns ?? []),
     "skills/security-audit/**",
     "src/content/changelog/**",
+    "apps/site/content/docs/**",
   ],
   overrides: [
     {
