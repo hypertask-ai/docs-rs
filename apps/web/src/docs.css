@@ -405,7 +405,7 @@ body > .docs-layout {
 }
 
 .docs-main code {
-  background: #222226;
+  background: #111113;
   border: 0;
   color: inherit;
   font-family: "IBM Plex Mono", monospace;
@@ -416,6 +416,10 @@ body > .docs-layout {
 
 .docs-main :is(h1, h2, h3, h4, h5, h6) code {
   font-size: inherit;
+}
+
+.docs-main .changelog code {
+  background: #222226;
 }
 
 .docs-main pre {
