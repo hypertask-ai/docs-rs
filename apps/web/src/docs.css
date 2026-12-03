@@ -572,6 +572,12 @@ body > .docs-layout {
   padding-inline-end: 0;
 }
 
+.docs-main :is(th, td) code {
+  overflow-wrap: normal;
+  white-space: normal;
+  word-break: normal;
+}
+
 .docs-main td[data-label]::before {
   content: none;
 }
