@@ -319,7 +319,7 @@ body > .docs-layout {
   font-size: 24px;
 }
 
-.docs-main .sl-heading-wrapper > :is(h2, h3, h4, h5, h6) {
+.docs-main .sl-heading-wrapper > :is(h1, h2, h3, h4, h5, h6) {
   display: inline;
   margin: 0;
   padding-inline-end: 1.0775em;
@@ -343,6 +343,14 @@ body > .docs-layout {
 
 .docs-main li > :is(ul, ol):first-child {
   margin-top: 0;
+}
+
+.docs-main li > :is(a, strong, em, del, span, input, code, br) + :is(ul, ol) {
+  margin-top: 0;
+}
+
+.docs-main li > :is(p, div):last-child {
+  margin-bottom: 20px;
 }
 
 .docs-main li {
