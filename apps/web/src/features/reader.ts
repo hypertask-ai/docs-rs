@@ -386,9 +386,9 @@ const docsChromeParts = (
   return {
     bodyClass: changelog ? "docs-body docs-body-no-sidebar" : "docs-body",
     breadcrumb:
-      changelog || docsGroupForPath(model.page.path) !== undefined
-        ? [docsBreadcrumb(model.page.path, model.heading, h)]
-        : [],
+      kind === undefined || kind === "search"
+        ? []
+        : [docsBreadcrumb(model.page.path, model.heading, h)],
     menu: changelog
       ? []
       : [
