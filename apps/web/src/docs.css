@@ -280,7 +280,7 @@ body > .docs-layout {
 .docs-main h4 {
   color: #f4f4f7;
   font-family: "IBM Plex Sans", sans-serif;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.2;
   margin: 24px 0 12px;
@@ -317,7 +317,7 @@ body > .docs-layout {
 }
 
 .docs-main .sl-heading-wrapper:has(> h4) {
-  font-size: 24px;
+  font-size: 20px;
 }
 
 .docs-main .sl-heading-wrapper > :is(h1, h2, h3, h4, h5, h6) {
@@ -524,10 +524,60 @@ body > .docs-layout {
 }
 
 .docs-main blockquote {
-  border-inline-start: 2px solid #222226;
+  border-inline-start: 1px solid #222226;
   color: #a1a1aa;
-  margin: 0 0 16px;
+  margin: 0;
   padding-inline-start: 16px;
+}
+
+.docs-main blockquote p {
+  margin-top: 0;
+}
+
+.docs-main > * + blockquote {
+  margin-top: 16px;
+}
+
+.docs-main li > blockquote:last-child {
+  margin-bottom: 20px;
+}
+
+.docs-main hr {
+  border: 0;
+  border-bottom: 1px solid #222226;
+  margin: 16px 0 0;
+}
+
+.docs-main details:not(.docs-group, .docs-mobile-toc) {
+  border-inline-start: 2px solid #222226;
+  padding-inline-start: 16px;
+}
+
+.docs-main details:not(.docs-group, .docs-mobile-toc) > summary {
+  color: #f4f4f7;
+  cursor: pointer;
+  display: block;
+  font-weight: 600;
+  margin-inline-start: -8px;
+  padding-inline-start: 8px;
+}
+
+.docs-main
+  details:not(.docs-group, .docs-mobile-toc)
+  > summary::-webkit-details-marker {
+  display: none;
+}
+
+.docs-main details:not(.docs-group, .docs-mobile-toc) > summary::marker {
+  display: none;
+}
+
+.docs-main details:not(.docs-group, .docs-mobile-toc)[open] > summary {
+  margin-bottom: 16px;
+}
+
+.docs-main > * + aside {
+  margin-top: 16px;
 }
 
 .docs-main .starlight-aside,
