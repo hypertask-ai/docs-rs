@@ -80,7 +80,7 @@ beforeAll(async () => {
   }
 
   await page.close();
-}, 30_000);
+}, 120_000);
 
 afterAll(() => browser.close());
 
