@@ -23,8 +23,8 @@ export const docsContent = stylex.create({
     lineHeight: "21.6px",
     margin: 0,
   },
-  asideTitleCaution: { color: "hsl(41, 80%, 25%)" },
-  asideTitleDanger: { color: "hsl(339, 80%, 30%)" },
+  asideTitleCaution: { color: "hsl(41, 82%, 87%)" },
+  asideTitleDanger: { color: "hsl(339, 82%, 87%)" },
   asideTitleNote: {
     color: docs.accent,
     display: "inline",
@@ -33,7 +33,7 @@ export const docsContent = stylex.create({
     lineHeight: "16.8px",
     marginRight: "8px",
   },
-  asideTitleTip: { color: "hsl(281, 90%, 30%)" },
+  asideTitleTip: { color: "hsl(281, 82%, 89%)" },
   codeLine: { display: "block", minHeight: "1lh" },
   tab: {
     alignItems: "center",
