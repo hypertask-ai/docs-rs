@@ -120,14 +120,7 @@ Call `hypertask_webhooks` (`action: "configure"`):
   "input": {
     "agent_id": "self",
     "url": "https://agent.example.com/hypertask",
-    "events": [
-      "comment.mention",
-      "task.assigned",
-      "task.unassigned",
-      "comment.created",
-      "task.updated",
-      "task.created"
-    ]
+    "events": ["comment.mention", "task.assigned", "task.unassigned", "comment.created", "task.updated", "task.created"]
   }
 }
 ```
@@ -208,40 +201,32 @@ import express from "express";
 const app = express();
 const secret = process.env.HYPERTASK_WEBHOOK_SECRET;
 
-app.post(
-  "/hypertask",
-  express.raw({ type: "application/json" }),
-  (req, res) => {
-    const rawBody = req.body;
-    const timestamp = req.header("x-hypertask-timestamp") ?? "";
-    const received = req.header("x-hypertask-signature") ?? "";
-    const timestampSeconds = Number(timestamp);
-    if (
-      !secret ||
-      !Buffer.isBuffer(rawBody) ||
-      !Number.isFinite(timestampSeconds) ||
-      Math.abs(Date.now() / 1000 - timestampSeconds) > 300
-    ) {
-      return res.sendStatus(401);
-    }
-    const digest = createHmac("sha256", secret)
-      .update(`${timestamp}.`)
-      .update(rawBody)
-      .digest("hex");
-    const expected = `sha256=${digest}`;
-
-    const left = Buffer.from(received, "utf8");
-    const right = Buffer.from(expected, "utf8");
-    if (left.length !== right.length || !timingSafeEqual(left, right)) {
-      return res.sendStatus(401);
-    }
-
-    const deliveryId = req.header("x-hypertask-delivery");
-    const payload = JSON.parse(rawBody.toString("utf8"));
-    res.sendStatus(202);
-    // Store deliveryId before queueing work so retries do not run twice.
+app.post("/hypertask", express.raw({ type: "application/json" }), (req, res) => {
+  const rawBody = req.body;
+  const timestamp = req.header("x-hypertask-timestamp") ?? "";
+  const received = req.header("x-hypertask-signature") ?? "";
+  const timestampSeconds = Number(timestamp);
+  if (!secret || !Buffer.isBuffer(rawBody) || !Number.isFinite(timestampSeconds) ||
+      Math.abs(Date.now() / 1000 - timestampSeconds) > 300) {
+    return res.sendStatus(401);
   }
-);
+  const digest = createHmac("sha256", secret)
+    .update(`${timestamp}.`)
+    .update(rawBody)
+    .digest("hex");
+  const expected = `sha256=${digest}`;
+
+  const left = Buffer.from(received, "utf8");
+  const right = Buffer.from(expected, "utf8");
+  if (left.length !== right.length || !timingSafeEqual(left, right)) {
+    return res.sendStatus(401);
+  }
+
+  const deliveryId = req.header("x-hypertask-delivery");
+  const payload = JSON.parse(rawBody.toString("utf8"));
+  res.sendStatus(202);
+  // Store deliveryId before queueing work so retries do not run twice.
+});
 ```
 
 </TabItem>
