@@ -1166,6 +1166,7 @@ button.docs-action {
   }
 
   .docs-pane {
+    overflow: clip;
     padding: 24px 16px 96px;
   }
 
