@@ -342,6 +342,35 @@ body > .docs-layout {
   padding-inline-start: 40px;
 }
 
+.docs-main dl {
+  margin: 16px 0 0;
+}
+
+.docs-main dt {
+  font-weight: 700;
+}
+
+.docs-main dt + dt,
+.docs-main dd + dt {
+  margin-top: 16px;
+}
+
+.docs-main dt + dd,
+.docs-main dd + dd {
+  margin-top: 4px;
+}
+
+.docs-main dd {
+  margin-inline-start: 0;
+  padding-inline-start: 16px;
+}
+
+.docs-main hr {
+  border: 0;
+  border-bottom: 1px solid #222226;
+  margin: 16px 0 0;
+}
+
 .docs-main li > :is(ul, ol):first-child {
   margin-top: 0;
 }
@@ -405,7 +434,7 @@ body > .docs-layout {
 }
 
 .docs-main code {
-  background: #222226;
+  background: #111113;
   border: 0;
   color: inherit;
   font-family: "IBM Plex Mono", monospace;
@@ -511,6 +540,22 @@ body > .docs-layout {
   line-height: 26px;
   margin: 16px 0 0;
   padding: 14px 16px;
+}
+
+.docs-main .docs-aside--note code {
+  background-color: color-mix(in srgb, hsl(234, 80%, 30%) 12%, transparent);
+}
+
+.docs-main .docs-aside--tip code {
+  background-color: color-mix(in srgb, hsl(281, 90%, 30%) 12%, transparent);
+}
+
+.docs-main .docs-aside--caution code {
+  background-color: color-mix(in srgb, hsl(41, 80%, 25%) 12%, transparent);
+}
+
+.docs-main .docs-aside--danger code {
+  background-color: color-mix(in srgb, hsl(339, 80%, 30%) 12%, transparent);
 }
 
 .docs-main .table-wrapper {
@@ -1201,12 +1246,21 @@ button.docs-action {
     line-height: 28.8px;
   }
 
+  .docs-main h4 {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
   .docs-main .sl-heading-wrapper:has(> h2) {
     font-size: 29px;
   }
 
   .docs-main .sl-heading-wrapper:has(> h3) {
     font-size: 24px;
+  }
+
+  .docs-main .sl-heading-wrapper:has(> h4) {
+    font-size: 20px;
   }
 
   .docs-main .interface-cards {
