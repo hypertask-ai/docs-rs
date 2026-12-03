@@ -417,8 +417,8 @@ export const docsBreadcrumb = <Message>(
   title: string,
   h: HtmlBuilder<Message>
 ): Html =>
-  h.div(
-    [h.Class("docs-breadcrumb")],
+  h.nav(
+    [h.AriaLabel("Breadcrumb"), h.Class("docs-breadcrumb")],
     [
       docsHeaderTabs.find((tab) => tab.isActive(path))?.label ??
         "Getting started",
