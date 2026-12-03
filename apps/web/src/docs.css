@@ -83,6 +83,7 @@ html {
 }
 
 body {
+  -webkit-font-smoothing: antialiased;
   background: #0a0a0b;
   color: #a1a1aa;
   font-family: inherit;
