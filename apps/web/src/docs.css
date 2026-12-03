@@ -626,6 +626,16 @@ body > .docs-layout {
   gap: 16px;
 }
 
+.docs-main > * + :is(div, details) {
+  margin-top: 16px;
+}
+
+.docs-pagination-gap {
+  display: block;
+  margin-top: 24px;
+  min-height: 72px;
+}
+
 .docs-main .docs-card {
   background: #111113;
   border: 1px solid #222226;

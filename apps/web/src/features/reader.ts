@@ -34,7 +34,7 @@ import {
   TOP_ANCHOR_ID,
 } from "./docs-chrome.js";
 import { docsChrome } from "./docs-chrome.stylex.js";
-import { docsPagination } from "./docs-page-end.js";
+import { docsPagination, docsPaginationGap } from "./docs-page-end.js";
 import { docsHasContentsList } from "./docs-page-order.js";
 import { docsSearchDialog } from "./docs-search.js";
 import { docsGroupForPath, docsPageMarkdownPath } from "./docs-sidebar.js";
@@ -505,7 +505,7 @@ const readerDocument = (
                   ...readerReferences(model, h),
                 ]
               ),
-              ...(pagination === null ? [] : [pagination]),
+              ...(pagination === null ? [docsPaginationGap(h)] : [pagination]),
             ].flatMap((node) => [node, " "] as const)
           ),
           ...(toc === null ? [] : [toc]),

@@ -68,6 +68,9 @@ const paginationLink = <Message>(
     ]
   );
 
+export const docsPaginationGap = <Message>(h: HtmlBuilder<Message>): Html =>
+  h.div([h.AriaHidden(true), h.Class("docs-pagination-gap")], []);
+
 export const docsPagination = <Message>(
   path: string,
   h: HtmlBuilder<Message>
