@@ -44,6 +44,49 @@ const nodeText = (node: ReaderNodeValue): string =>
     Text: ({ value }) => value,
   });
 
+const videoIdPattern =
+  /^https:\/\/(?:www\.)?youtube\.com\/watch\?(?:.*&)?v=(?<id>[\w-]{11})/u;
+
+const videoIdOf = (href: string): string | undefined =>
+  videoIdPattern.exec(href)?.groups?.id;
+
+const videoEmbed = (
+  tag: string,
+  classes: readonly string[],
+  attributes: readonly { readonly name: string; readonly value: string }[],
+  children: readonly ReaderNodeValue[],
+  h: HtmlBuilder<ReaderMessage>
+): Html | undefined => {
+  const videoId = videoIdOf(
+    attributes.find(({ name }) => name === "href")?.value ?? ""
+  );
+
+  if (tag !== "a" || !classes.includes("docs-video") || videoId === undefined) {
+    return undefined;
+  }
+
+  return h.span(
+    [
+      h.Attribute(
+        "style",
+        "display: block; aspect-ratio: 16/9; margin: 0.75rem 0;"
+      ),
+    ],
+    [
+      h.iframe([
+        h.Attribute("style", "width: 100%; height: 100%;"),
+        h.Src(`https://www.youtube-nocookie.com/embed/${videoId}`),
+        h.Title(children.map(nodeText).join("")),
+        h.Attribute("frameborder", "0"),
+        h.Allow(
+          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        ),
+        h.Attribute("allowfullscreen", ""),
+      ]),
+    ]
+  );
+};
+
 export const renderReaderNode = (
   node: ReaderNodeValue,
   h: HtmlBuilder<ReaderMessage>,
@@ -146,6 +189,12 @@ export const renderReaderNode = (
         });
       }
 
+      const embed = videoEmbed(tag, classes, attributes, children, h);
+
+      if (embed !== undefined) {
+        return embed;
+      }
+
       const hasHeadingLink = children.some(
         (child) =>
           ReaderNode.$is("Element")(child) &&
@@ -213,7 +262,7 @@ export const renderReaderNode = (
                 .join("")
                 .split("\n")
                 .map((line) =>
-                  h.span(
+                  h.div(
                     [
                       h.Class(
                         `${stylex.props(docsContent.codeLine).className ?? ""} docs-code-line`

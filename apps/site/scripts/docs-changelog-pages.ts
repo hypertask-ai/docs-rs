@@ -44,7 +44,7 @@ export const changelogIndexHtml = (entries: readonly ChangelogEntryValue[]) => {
 
   return `<div class="changelog">
 <p class="changelog-intro">New features, improvements, and fixes in Hypertask.</p>
-<div class="changelog-toolbar"><div class="changelog-filter"><label for="area-filter">Filter by area</label><select id="area-filter"><option value="">All areas</option>${areas.map((area) => `<option value="${escapeHtmlAttribute(area)}">${escapeHtmlText(area)}</option>`).join("")}</select></div><a class="changelog-rss" href="/changelog.xml">Subscribe to RSS <span aria-hidden="true">↗</span></a></div>
+<div class="changelog-toolbar"><div class="changelog-filter"><label for="area-filter">Filter by area</label> <select id="area-filter"> <option value="">All areas</option>${areas.map((area) => `<option value="${escapeHtmlAttribute(area)}">${escapeHtmlText(area)}</option>`).join("")}</select></div><a class="changelog-rss" href="/changelog.xml">Subscribe to RSS <span aria-hidden="true">↗</span></a></div>
 <p class="changelog-count" role="status" aria-live="polite" aria-atomic="true">${entries.length} updates</p>
 <div class="changelog-months">${Object.entries(months)
     .map(

@@ -128,8 +128,14 @@ const isTabLabel = (element: Element) =>
   classesOf(element).includes("docs-tab-label") ||
   element.attribs.role === "tab";
 
+const embedId = (element: Element) =>
+  /^https:\/\/www\.youtube-nocookie\.com\/embed\/(?<id>[\w-]{11})$/u.exec(
+    element.attribs.src ?? ""
+  )?.groups?.id;
+
 const isVideo = (element: Element) =>
-  element.name === "a" && classesOf(element).includes("docs-video");
+  (element.name === "a" && classesOf(element).includes("docs-video")) ||
+  (element.name === "iframe" && embedId(element) !== undefined);
 
 const firstByClass = (element: Element, name: string): Element | undefined => {
   for (const child of element.children) {
@@ -200,9 +206,17 @@ const writeImage = (state: ArticleState, element: Element) => {
 };
 
 const writeVideo = (state: ArticleState, element: Element) => {
+  const id = element.name === "iframe" ? embedId(element) : undefined;
+
   state.videos.push({
-    title: textOf([DomUtils.textContent(element)]),
-    watchUrl: element.attribs.href ?? "",
+    title:
+      id === undefined
+        ? textOf([DomUtils.textContent(element)])
+        : (element.attribs.title ?? ""),
+    watchUrl:
+      id === undefined
+        ? (element.attribs.href ?? "")
+        : `https://www.youtube.com/watch?v=${id}`,
   });
 };
 

@@ -385,12 +385,17 @@ const docsHeadingIds = (): ((tree: HastNode) => void) => (tree) => {
 
 const anchoredHeadingLevels = new Set(["h2", "h3", "h4", "h5", "h6"]);
 
-const headingWithAnchor = (node: HastNode): HastNode => {
+const docsAnchoredHeadingLevels = new Set(["h1", ...anchoredHeadingLevels]);
+
+const headingWithAnchor = (
+  node: HastNode,
+  levels: ReadonlySet<string>
+): HastNode => {
   const id = node.properties?.id;
 
   if (
     node.tagName === undefined ||
-    !anchoredHeadingLevels.has(node.tagName) ||
+    !levels.has(node.tagName) ||
     !Predicate.isString(id)
   ) {
     return node;
@@ -423,17 +428,29 @@ const headingWithAnchor = (node: HastNode): HastNode => {
   };
 };
 
-const anchorableHeadings = (node: HastNode): HastNode => {
+const anchorableHeadings = (
+  node: HastNode,
+  levels: ReadonlySet<string>
+): HastNode => {
   if (node.children !== undefined) {
-    node.children = node.children.map(anchorableHeadings);
+    node.children = node.children.map((child) =>
+      anchorableHeadings(child, levels)
+    );
   }
 
-  return headingWithAnchor(node);
+  return headingWithAnchor(node, levels);
 };
 
-const headingAnchorLinks = (): ((tree: HastNode) => void) => (tree) => {
-  tree.children = (tree.children ?? []).map(anchorableHeadings);
-};
+const headingAnchorLinks =
+  (includeH1: boolean) => (): ((tree: HastNode) => void) => (tree) => {
+    const levels = includeH1
+      ? docsAnchoredHeadingLevels
+      : anchoredHeadingLevels;
+
+    tree.children = (tree.children ?? []).map((child) =>
+      anchorableHeadings(child, levels)
+    );
+  };
 
 const withoutTemplateHome = <A extends { readonly routePath: `/${string}` }>(
   hasDocsHome: boolean,
@@ -729,7 +746,7 @@ const compileMarkdownBody = Effect.fn("compileMarkdownBody")(
             docsPage ? docsHeadingIds : stableHeadingIds,
             ...(routePath.startsWith("/changelog/")
               ? []
-              : [headingAnchorLinks]),
+              : [headingAnchorLinks(docsPage)]),
             responsiveTables,
             linkCodeSpans(codeTargets),
             ...(docsPage ? [] : [linkStackEntities]),
