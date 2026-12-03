@@ -134,6 +134,7 @@ export const docsChrome = stylex.create({
     borderRadius: docs.radiusControl,
     borderStyle: "solid",
     borderWidth: "1px",
+    boxSizing: "border-box",
     color: docs.textStrong,
     display: "flex",
     fontSize: docs.fontSizeSmall,
