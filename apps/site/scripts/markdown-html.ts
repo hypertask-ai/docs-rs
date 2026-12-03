@@ -231,16 +231,42 @@ const fencedFrontmatterLanguages = new Set([
 
 const fileNameExtensions = [...new Set(languageGroups.flat())].toSorted();
 
+const fileNameCommentBody = [
+  "(?:((?![a-z]:).*?)(?:\\uff1a|:(?!//)))?\\s*",
+  "((?:[a-z]:)?[\\w./~%[\\]+\\-]*",
+  `(?:\\.(?:${fileNameExtensions.join("|")}))?)\\s*`,
+];
+
 const fileNameComment = new RegExp(
   [
-    "^\\s*(?://|#(?!!)|<!--|/\\*)\\s*",
-    "(?:((?![a-z]:).*?)(?:\\uff1a|:(?!//)))?\\s*",
-    "((?:[a-z]:)?[\\w./~%[\\]+\\-]*",
-    `(?:\\.(?:${fileNameExtensions.join("|")}))?)\\s*`,
-    "(?:-->|\\*/)?\\s*$",
+    "^\\s*(?://|#(?!!)|/\\*)\\s*",
+    ...fileNameCommentBody,
+    "(?:\\*/)?\\s*$",
   ].join(""),
   "iu"
 );
+
+const htmlCommentOpen = "<!--";
+
+const htmlCommentEnds = ["--!>", "-->"];
+
+const htmlCommentFileName = new RegExp(
+  ["^\\s*", ...fileNameCommentBody, "$"].join(""),
+  "iu"
+);
+
+const htmlCommentContent = (line: string): string | undefined => {
+  const trimmed = line.trim();
+
+  if (!trimmed.startsWith(htmlCommentOpen)) {
+    return undefined;
+  }
+
+  const content = trimmed.slice(htmlCommentOpen.length);
+  const end = htmlCommentEnds.find((candidate) => content.endsWith(candidate));
+
+  return (end === undefined ? content : content.slice(0, -end.length)).trim();
+};
 
 const looksLikeFilePath = (name: string): boolean => {
   const withoutPath = name.replace(/^.*[/\\]/u, "");
@@ -259,7 +285,13 @@ const fileTitleFromLine = (
   line: string,
   language: string | undefined
 ): string | undefined => {
-  const matches = fileNameComment.exec(line);
+  const htmlContent = htmlCommentContent(line);
+
+  const matches =
+    htmlContent === undefined
+      ? fileNameComment.exec(line)
+      : htmlCommentFileName.exec(htmlContent);
+
   const before = matches?.[1] ?? "";
   const name = matches?.[2];
 
