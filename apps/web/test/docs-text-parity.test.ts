@@ -32,7 +32,7 @@ it("separates the changelog area filter label, its first option and the next", (
 
 it("links a body heading that repeats the page title", () => {
   expect(mainText("/features/favorites/")).toContain(
-    "Favorites Section titled “Favorites” Pin Boards"
+    "Favorites Section titled “Favorites” Keep your most important boards"
   );
 });
 

@@ -42,6 +42,11 @@ it("keeps a space between blocks that touch each other", () => {
     )
   ).toBe("number hypertask 15");
   expect(parityPageText("<td>15</td><td>#</td>")).toBe("15 #");
+  expect(
+    parityPageText(
+      '<select id="area-filter"><option>All areas</option><option>AI</option><option>AI Chat</option></select>'
+    )
+  ).toBe("All areas AI AI Chat");
 });
 
 it("adds no space around inline elements", () => {
