@@ -748,8 +748,8 @@ body > .docs-layout {
 }
 
 .docs-main .docs-card-icon {
-  background: #edd1fa;
-  border: 1px solid #bb3df5;
+  background: #40224e;
+  border: 1px solid #bd53ee;
   border-radius: 4px;
   box-sizing: border-box;
   display: block;
@@ -760,18 +760,18 @@ body > .docs-layout {
 }
 
 .docs-main .docs-card:nth-child(4n + 1) .docs-card-icon {
-  background: #fceac5;
-  border-color: #f5bb3d;
+  background: #4e4022;
+  border-color: #eebd53;
 }
 
 .docs-main .docs-card:nth-child(4n + 3) .docs-card-icon {
-  background: #defbd0;
-  border-color: #4fdf0c;
+  background: #304e22;
+  border-color: #84ee53;
 }
 
 .docs-main .docs-card:nth-child(4n + 4) .docs-card-icon {
-  background: #fad1df;
-  border-color: #f53d7d;
+  background: #4e2232;
+  border-color: #ee5389;
 }
 
 .docs-main .docs-card-body {
@@ -899,7 +899,7 @@ body > .docs-layout {
   display: flex;
   gap: 0;
   list-style: none;
-  margin: 0;
+  margin: 0 0 16px;
   padding: 0;
 }
 
