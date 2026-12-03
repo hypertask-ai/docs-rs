@@ -179,10 +179,182 @@ const terminalLanguages = new Set([
   "zsh",
 ]);
 
-const terminalFrameOpen =
-  '<figure class="frame is-terminal"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption>';
+const codeLanguages = [
+  "astro",
+  "cjs",
+  "htm",
+  "html",
+  "js",
+  "jsx",
+  "mjs",
+  "svelte",
+  "ts",
+  "tsx",
+  "typescript",
+  "vb",
+  "vue",
+  "vue-html",
+];
 
-const terminalFrameClose = "</figure>";
+const dataLanguages = [
+  "csv",
+  "env",
+  "ini",
+  "json",
+  "toml",
+  "xml",
+  "yaml",
+  "yml",
+];
+
+const styleLanguages = ["css", "less", "sass", "scss", "styl", "stylus", "xsl"];
+
+const textContentLanguages = ["markdown", "md", "mdx"];
+
+const languageGroups = [
+  codeLanguages,
+  [...terminalLanguages],
+  dataLanguages,
+  styleLanguages,
+  textContentLanguages,
+];
+
+const fencedFrontmatterLanguages = new Set([
+  "astro",
+  "markdown",
+  "md",
+  "mdx",
+  "toml",
+  "yaml",
+  "yml",
+]);
+
+const fileNameExtensions = [...new Set(languageGroups.flat())].toSorted();
+
+const fileNameComment = new RegExp(
+  [
+    "^\\s*(?://|#(?!!)|<!--|/\\*)\\s*",
+    "(?:((?![a-z]:).*?)(?:\\uff1a|:(?!//)))?\\s*",
+    "((?:[a-z]:)?[\\w./~%[\\]+\\-]*",
+    `(?:\\.(?:${fileNameExtensions.join("|")}))?)\\s*`,
+    "(?:-->|\\*/)?\\s*$",
+  ].join(""),
+  "iu"
+);
+
+const looksLikeFilePath = (name: string): boolean => {
+  const withoutPath = name.replace(/^.*[/\\]/u, "");
+
+  return (
+    /^(?:[/\\]|\.[/\\]|~|[a-z]:).+/iu.test(name) ||
+    withoutPath.startsWith(".") ||
+    (/[/\\]/u.test(name) &&
+      /[^/\\\d.]/u.test(name) &&
+      !/\s/u.test(name) &&
+      name === name.toLowerCase())
+  );
+};
+
+const fileTitleFromLine = (
+  line: string,
+  language: string | undefined
+): string | undefined => {
+  const matches = fileNameComment.exec(line);
+  const before = matches?.[1] ?? "";
+  const name = matches?.[2];
+
+  if (name === undefined || name.length === 0) {
+    return undefined;
+  }
+
+  if (before.trim().toLowerCase() === "@filename") {
+    return undefined;
+  }
+
+  if (!/[^.:/\\~]/u.test(name) || /^\.{2,}(?![/\\])/u.test(name)) {
+    return undefined;
+  }
+
+  const terminal =
+    language === undefined ? false : terminalLanguages.has(language);
+
+  if (looksLikeFilePath(name) && (before.length === 0 || terminal)) {
+    return name;
+  }
+
+  const extension = /\.(?<extension>[^.]+)$/u.exec(
+    name.replace(/^.*[/\\]/u, "")
+  )?.groups?.extension;
+
+  const group = languageGroups.find((languages) =>
+    languages.includes(language ?? "")
+  );
+
+  if (
+    extension === undefined ||
+    (group !== undefined && !group.includes(extension))
+  ) {
+    return undefined;
+  }
+
+  return name;
+};
+
+interface FencedCode {
+  readonly code: string;
+  readonly title: string | undefined;
+}
+
+const fencedCode = (
+  value: string,
+  language: string | undefined
+): FencedCode => {
+  const lines = value.split("\n");
+  const head = lines.slice(0, 5);
+  let index = -1;
+  let title: string | undefined;
+
+  for (const [position, line] of head.entries()) {
+    const found = fileTitleFromLine(line, language);
+
+    if (found !== undefined) {
+      index = position;
+      title = found;
+      break;
+    }
+  }
+
+  if (title === undefined) {
+    return { code: value, title: undefined };
+  }
+
+  lines.splice(index, 1);
+
+  if (language !== undefined && fencedFrontmatterLanguages.has(language)) {
+    const opening = lines[index - 1]?.trim();
+    const closing = lines[index]?.trim();
+
+    if (
+      opening !== undefined &&
+      opening === closing &&
+      ["---", "+++"].includes(opening)
+    ) {
+      lines.splice(index - 1, 2);
+      index -= 1;
+    }
+  }
+
+  if ((lines[index] ?? "").trim().length === 0) {
+    lines.splice(index, 1);
+  }
+
+  return { code: lines.join("\n"), title };
+};
+
+const terminalWindow = () => [
+  element("span", [["className", ["title"]]], []),
+  element("span", [["className", ["sr-only"]]], [text("Terminal window")]),
+];
 
 const absoluteUrl = /^[A-Za-z][\d+\-.A-Za-z]*:/u;
 
@@ -469,35 +641,63 @@ const blockTypes = new Set<string>([
 const isBlockNode = (node: Nodes): node is BlockNode =>
   blockTypes.has(node.type);
 
-const inTerminalFrame = (
-  language: string | undefined,
+const codeFrame = (
+  title: string | undefined,
+  terminal: boolean,
   children: readonly HastChild[],
   position?: Position
-): HastChild[] =>
-  language !== undefined && terminalLanguages.has(language.toLowerCase())
-    ? [
-        raw(terminalFrameOpen, position),
-        ...children,
-        raw(terminalFrameClose, position),
-      ]
-    : [...children];
+): HastChild[] => {
+  if (title === undefined && !terminal) {
+    return [...children];
+  }
+
+  const caption =
+    title === undefined
+      ? element("figcaption", [["className", ["header"]]], terminalWindow())
+      : element(
+          "figcaption",
+          [["className", ["header"]]],
+          [element("span", [["className", ["title"]]], [text(title)])]
+        );
+
+  return [
+    element(
+      "figure",
+      [
+        [
+          "className",
+          title === undefined
+            ? ["frame", "is-terminal"]
+            : ["frame", "has-title"],
+        ],
+      ],
+      [caption, ...children],
+      position
+    ),
+  ];
+};
 
 const convertCode = (
   node: Extract<Nodes, { type: "code" }>,
   converter: Converter
 ): HastChild[] => {
-  const lang = languageName.exec(node.lang ?? "")?.[0];
+  const language = languageName.exec(node.lang ?? "")?.[0];
+  const key = language?.toLowerCase();
+  const { code, title } = fencedCode(node.value, key);
+  const terminal = key !== undefined && terminalLanguages.has(key);
 
   if (converter.highlight !== undefined) {
-    return inTerminalFrame(
-      lang,
-      [raw(converter.highlight(node.value, node.lang), node.position)],
+    return codeFrame(
+      title,
+      terminal,
+      [raw(converter.highlight(code, node.lang), node.position)],
       node.position
     );
   }
 
-  return inTerminalFrame(
-    lang,
+  return codeFrame(
+    title,
+    terminal,
     [
       element(
         "pre",
@@ -505,8 +705,10 @@ const convertCode = (
         [
           element(
             "code",
-            lang === undefined ? [] : [["className", [`language-${lang}`]]],
-            [text(node.value === "" ? "" : `${node.value}\n`)],
+            language === undefined
+              ? []
+              : [["className", [`language-${language}`]]],
+            [text(code === "" ? "" : `${code}\n`)],
             node.position
           ),
         ],
