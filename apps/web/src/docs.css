@@ -716,6 +716,14 @@ body > .docs-layout {
   gap: 16px;
 }
 
+@media (min-width: 50rem) {
+  .docs-main .docs-card-grid {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .docs-main > * + :is(div, details) {
   margin-top: 16px;
 }
@@ -1585,6 +1593,14 @@ button.docs-action {
 
 .changelog .changelog-body h2 {
   margin-block: 1.5em 0;
+}
+
+.changelog .changelog-body h3 {
+  margin-block: 1.5em 0;
+}
+
+.changelog .changelog-body aside {
+  margin-block: 16px 0;
 }
 
 .changelog :focus-visible {
