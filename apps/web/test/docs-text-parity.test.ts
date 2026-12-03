@@ -7,7 +7,7 @@ import { parityPageText } from "../../site/scripts/docs-parity-text.ts";
 
 const builtPage = (path: string): string =>
   readFileSync(new URL(`../dist/client${path}index.html`, import.meta.url), {
-    encoding: "utf8",
+    encoding: "utf-8",
   });
 
 const mainText = (path: string): string => {
