@@ -28,6 +28,7 @@ const blockNodes = new Set([
   "main",
   "nav",
   "ol",
+  "option",
   "p",
   "pre",
   "section",

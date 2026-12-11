@@ -83,6 +83,7 @@ html {
 }
 
 body {
+  -webkit-font-smoothing: antialiased;
   background: #0a0a0b;
   color: #a1a1aa;
   font-family: inherit;
@@ -319,7 +320,7 @@ body > .docs-layout {
   font-size: 24px;
 }
 
-.docs-main .sl-heading-wrapper > :is(h2, h3, h4, h5, h6) {
+.docs-main .sl-heading-wrapper > :is(h1, h2, h3, h4, h5, h6) {
   display: inline;
   margin: 0;
   padding-inline-end: 1.0775em;
@@ -341,8 +342,39 @@ body > .docs-layout {
   padding-inline-start: 40px;
 }
 
+.docs-main dl {
+  margin: 16px 0 0;
+}
+
+.docs-main dt {
+  font-weight: 700;
+}
+
+.docs-main dt + dt,
+.docs-main dd + dt {
+  margin-top: 16px;
+}
+
+.docs-main dt + dd,
+.docs-main dd + dd {
+  margin-top: 4px;
+}
+
+.docs-main dd {
+  margin-inline-start: 0;
+  padding-inline-start: 16px;
+}
+
 .docs-main li > :is(ul, ol):first-child {
   margin-top: 0;
+}
+
+.docs-main li > :is(a, strong, em, del, span, input, code, br) + :is(ul, ol) {
+  margin-top: 0;
+}
+
+.docs-main li > :is(p, div):last-child {
+  margin-bottom: 20px;
 }
 
 .docs-main li {
@@ -417,6 +449,7 @@ body > .docs-layout {
   font:
     400 13px/1.75 "IBM Plex Mono",
     monospace;
+  isolation: isolate;
   margin: 16px 0 0;
   overflow-x: auto;
   padding: 12px 16px;
@@ -485,10 +518,60 @@ body > .docs-layout {
 }
 
 .docs-main blockquote {
-  border-inline-start: 2px solid #222226;
+  border-inline-start: 1px solid #222226;
   color: #a1a1aa;
-  margin: 0 0 16px;
+  margin: 0;
   padding-inline-start: 16px;
+}
+
+.docs-main blockquote p {
+  margin-top: 0;
+}
+
+.docs-main > * + blockquote {
+  margin-top: 16px;
+}
+
+.docs-main li > blockquote:last-child {
+  margin-bottom: 20px;
+}
+
+.docs-main hr {
+  border: 0;
+  border-bottom: 1px solid #222226;
+  margin: 16px 0 0;
+}
+
+.docs-main details:not(.docs-group, .docs-mobile-toc) {
+  border-inline-start: 2px solid #222226;
+  padding-inline-start: 16px;
+}
+
+.docs-main details:not(.docs-group, .docs-mobile-toc) > summary {
+  color: #f4f4f7;
+  cursor: pointer;
+  display: block;
+  font-weight: 600;
+  margin-inline-start: -8px;
+  padding-inline-start: 8px;
+}
+
+.docs-main
+  details:not(.docs-group, .docs-mobile-toc)
+  > summary::-webkit-details-marker {
+  display: none;
+}
+
+.docs-main details:not(.docs-group, .docs-mobile-toc) > summary::marker {
+  display: none;
+}
+
+.docs-main details:not(.docs-group, .docs-mobile-toc)[open] > summary {
+  margin-bottom: 16px;
+}
+
+.docs-main > * + aside {
+  margin-top: 16px;
 }
 
 .docs-main .starlight-aside,
@@ -501,6 +584,22 @@ body > .docs-layout {
   line-height: 26px;
   margin: 16px 0 0;
   padding: 14px 16px;
+}
+
+.docs-main .docs-aside--note code {
+  background-color: color-mix(in srgb, hsl(234, 100%, 87%) 12%, transparent);
+}
+
+.docs-main .docs-aside--tip code {
+  background-color: color-mix(in srgb, hsl(281, 82%, 89%) 12%, transparent);
+}
+
+.docs-main .docs-aside--caution code {
+  background-color: color-mix(in srgb, hsl(41, 82%, 87%) 12%, transparent);
+}
+
+.docs-main .docs-aside--danger code {
+  background-color: color-mix(in srgb, hsl(339, 82%, 87%) 12%, transparent);
 }
 
 .docs-main .table-wrapper {
@@ -563,6 +662,12 @@ body > .docs-layout {
   padding-inline-end: 0;
 }
 
+.docs-main :is(th, td) code {
+  overflow-wrap: normal;
+  white-space: normal;
+  word-break: normal;
+}
+
 .docs-main td[data-label]::before {
   content: none;
 }
@@ -611,6 +716,24 @@ body > .docs-layout {
   gap: 16px;
 }
 
+@media (min-width: 50rem) {
+  .docs-main .docs-card-grid {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.docs-main > * + :is(div, details) {
+  margin-top: 16px;
+}
+
+.docs-pagination-gap {
+  display: block;
+  margin-top: 24px;
+  min-height: 72px;
+}
+
 .docs-main .docs-card {
   background: #111113;
   border: 1px solid #222226;
@@ -633,8 +756,8 @@ body > .docs-layout {
 }
 
 .docs-main .docs-card-icon {
-  background: #edd1fa;
-  border: 1px solid #bb3df5;
+  background: #40224e;
+  border: 1px solid #bd53ee;
   border-radius: 4px;
   box-sizing: border-box;
   display: block;
@@ -645,18 +768,18 @@ body > .docs-layout {
 }
 
 .docs-main .docs-card:nth-child(4n + 1) .docs-card-icon {
-  background: #fceac5;
-  border-color: #f5bb3d;
+  background: #4e4022;
+  border-color: #eebd53;
 }
 
 .docs-main .docs-card:nth-child(4n + 3) .docs-card-icon {
-  background: #defbd0;
-  border-color: #4fdf0c;
+  background: #304e22;
+  border-color: #84ee53;
 }
 
 .docs-main .docs-card:nth-child(4n + 4) .docs-card-icon {
-  background: #fad1df;
-  border-color: #f53d7d;
+  background: #4e2232;
+  border-color: #ee5389;
 }
 
 .docs-main .docs-card-body {
@@ -1175,12 +1298,21 @@ button.docs-action {
     line-height: 28.8px;
   }
 
+  .docs-main h4 {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
   .docs-main .sl-heading-wrapper:has(> h2) {
     font-size: 29px;
   }
 
   .docs-main .sl-heading-wrapper:has(> h3) {
     font-size: 24px;
+  }
+
+  .docs-main .sl-heading-wrapper:has(> h4) {
+    font-size: 20px;
   }
 
   .docs-main .interface-cards {
@@ -1461,6 +1593,14 @@ button.docs-action {
 
 .changelog .changelog-body h2 {
   margin-block: 1.5em 0;
+}
+
+.changelog .changelog-body h3 {
+  margin-block: 1.5em 0;
+}
+
+.changelog .changelog-body aside {
+  margin-block: 16px 0;
 }
 
 .changelog :focus-visible {

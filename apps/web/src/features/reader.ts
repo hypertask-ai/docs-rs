@@ -34,7 +34,7 @@ import {
   TOP_ANCHOR_ID,
 } from "./docs-chrome.js";
 import { docsChrome } from "./docs-chrome.stylex.js";
-import { docsPagination } from "./docs-page-end.js";
+import { docsPagination, docsPaginationGap } from "./docs-page-end.js";
 import { docsHasContentsList } from "./docs-page-order.js";
 import { docsSearchDialog } from "./docs-search.js";
 import { docsGroupForPath, docsPageMarkdownPath } from "./docs-sidebar.js";
@@ -366,6 +366,7 @@ const bibliographyView = (
 interface DocsChromeParts {
   readonly bodyClass: string;
   readonly breadcrumb: readonly Html[];
+  readonly changelog: boolean;
   readonly menu: readonly Html[];
   readonly mobileToc: readonly Html[];
   readonly sidebar: readonly Html[];
@@ -386,9 +387,10 @@ const docsChromeParts = (
   return {
     bodyClass: changelog ? "docs-body docs-body-no-sidebar" : "docs-body",
     breadcrumb:
-      changelog || docsGroupForPath(model.page.path) !== undefined
-        ? [docsBreadcrumb(model.page.path, model.heading, h)]
-        : [],
+      kind === undefined || kind === "search"
+        ? []
+        : [docsBreadcrumb(model.page.path, model.heading, h)],
+    changelog,
     menu: changelog
       ? []
       : [
@@ -438,6 +440,14 @@ const readerDocument = (
   const { toc } = parts;
 
   const pagination = docsPagination(model.page.path, h);
+
+  const pageEnd = (): readonly Html[] => {
+    if (pagination !== null) {
+      return [pagination];
+    }
+
+    return parts.changelog ? [] : [docsPaginationGap(h)];
+  };
 
   const shellClass = `${stylex.props(readerStyles.shell).className ?? ""} docs-layout`;
   const kickerClass = `${stylex.props(docsChrome.kicker).className ?? ""} docs-kicker`;
@@ -505,7 +515,7 @@ const readerDocument = (
                   ...readerReferences(model, h),
                 ]
               ),
-              ...(pagination === null ? [] : [pagination]),
+              ...pageEnd(),
             ].flatMap((node) => [node, " "] as const)
           ),
           ...(toc === null ? [] : [toc]),

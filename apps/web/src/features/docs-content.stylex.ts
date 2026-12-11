@@ -40,7 +40,7 @@ export const docsContent = stylex.create({
     backgroundColor: "transparent",
     borderWidth: 0,
     boxShadow: `0 2px 0 ${docs.hairline}`,
-    color: docs.text,
+    color: docs.textStrong,
     cursor: "pointer",
     display: "flex",
     flexShrink: 1,

@@ -42,7 +42,7 @@ const readerSources = {
     "'self' https://cloudflareinsights.com https://cdn.usefathom.com https://help.hypertask.ai",
   fonts: "'self' https://help.hypertask.ai",
   formAction: "'none'",
-  frames: "https://help.hypertask.ai",
+  frames: "https://help.hypertask.ai https://www.youtube-nocookie.com",
   images: "https://cdn.usefathom.com https://help.hypertask.ai",
   scripts:
     "'self' https://static.cloudflareinsights.com https://cdn.usefathom.com https://help.hypertask.ai",
@@ -55,7 +55,6 @@ export const tubePagePath = "/tube";
 
 export const tubeContentSecurityPolicy = readerPolicy({
   ...readerSources,
-  frames: `${readerSources.frames} https://www.youtube-nocookie.com`,
   images: `${readerSources.images} https://i.ytimg.com`,
 });
 

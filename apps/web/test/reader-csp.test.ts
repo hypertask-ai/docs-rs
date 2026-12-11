@@ -51,7 +51,7 @@ const routeOf = (client: string, file: string) => {
   return route === "" ? "/" : route;
 };
 
-it("only /tube widens the reader policy, by YouTube's image host and the nocookie player", () => {
+it("lets the reader frame the nocookie player and adds YouTube's image host only on /tube", () => {
   expect(tubeContentSecurityPolicy).toBe(
     "default-src 'none'; style-src 'self' 'unsafe-inline' https://help.hypertask.ai; img-src 'self' data: https://cdn.usefathom.com https://help.hypertask.ai https://i.ytimg.com; script-src 'self' https://static.cloudflareinsights.com https://cdn.usefathom.com https://help.hypertask.ai; connect-src 'self' https://cloudflareinsights.com https://cdn.usefathom.com https://help.hypertask.ai; font-src 'self' https://help.hypertask.ai; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; frame-src https://help.hypertask.ai https://www.youtube-nocookie.com"
   );
@@ -62,13 +62,6 @@ it("only /tube widens the reader policy, by YouTube's image host and the nocooki
       [
         "img-src",
         [...(directives.get("img-src") ?? []), "https://i.ytimg.com"],
-      ],
-      [
-        "frame-src",
-        [
-          ...(directives.get("frame-src") ?? []),
-          "https://www.youtube-nocookie.com",
-        ],
       ],
     ])
   );
@@ -162,10 +155,17 @@ it.layer(NodeServices.layer)((test) => {
             ).toBe(true);
           }
 
+          for (const iframe of document.querySelectorAll("iframe")) {
+            const source = iframe.getAttribute("src") ?? "";
+
+            expect(source).toMatch(
+              /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}$/u
+            );
+            expect(pageAllows("frame-src", source), source).toBe(true);
+          }
+
           expect(
-            document.querySelectorAll(
-              "form, iframe, object, embed, base, video, audio"
-            )
+            document.querySelectorAll("form, object, embed, base, video, audio")
           ).toHaveLength(0);
 
           for (const element of document.querySelectorAll("*")) {

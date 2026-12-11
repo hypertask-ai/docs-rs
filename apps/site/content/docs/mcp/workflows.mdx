@@ -107,8 +107,8 @@ For task list or search, exclude columns with `filter.section_not`:
 ```js
 hypertask_tasks({
   action: "list",
-  input: { project_id: 15, filter: { section_not: ["Done", "Archived"] } },
-});
+  input: { project_id: 15, filter: { section_not: ["Done", "Archived"] } }
+})
 ```
 
 You can also use a comma-separated string, such as `"Done, Archived"`. Column titles are matched without regard to case or surrounding spaces. Do not combine `section_not` with `section`.
