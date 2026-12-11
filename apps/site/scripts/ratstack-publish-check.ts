@@ -523,6 +523,38 @@ export const requireBuiltSitemapPages = Effect.fn(
   );
 });
 
+const canonicalOf = (html: string): string | undefined =>
+  DomUtils.getElementsByTagName("link", parseDocument(html).children).find(
+    (link) => link.attribs.rel === "canonical"
+  )?.attribs.href;
+
+const verifyLiveSitemapPage = Effect.fn(
+  "ratstackPublishCheck.verifyLiveSitemapPage"
+)(function* verifyLiveSitemapPage(
+  url: string,
+  response: {
+    readonly body: string;
+    readonly headers: Readonly<Record<string, string>>;
+  }
+) {
+  const title = titleOf(response.body);
+  const canonical = canonicalOf(response.body);
+
+  if (
+    !isHtmlResponse(response.headers) ||
+    title === "" ||
+    title.startsWith("404 |") ||
+    canonical !== url ||
+    wordsIn(response.body, true).length === 0
+  ) {
+    return yield* new RatstackPublishCheckError({
+      reason: `${url} does not serve a documentation page with its own canonical URL. A 200 response alone could be a soft 404. Fix: include this sitemap page in the reader assets with its title, content and canonical URL.`,
+    });
+  }
+
+  return yield* Console.log(`${url} answers 200 HTML without noindex`);
+});
+
 export const verifySitemapPages = Effect.fn(
   "ratstackPublishCheck.verifySitemapPages"
 )(function* verifySitemapPages(basePath: string, xml: string) {
@@ -541,26 +573,7 @@ export const verifySitemapPages = Effect.fn(
     yield* expectPage(url, response, basePath === "" ? "index" : "noindex");
 
     if (basePath === "") {
-      const title = titleOf(response.body);
-
-      const canonical = DomUtils.getElementsByTagName(
-        "link",
-        parseDocument(response.body).children
-      ).find((link) => link.attribs.rel === "canonical")?.attribs.href;
-
-      if (
-        !isHtmlResponse(response.headers) ||
-        title === "" ||
-        title.startsWith("404 |") ||
-        canonical !== url ||
-        wordsIn(response.body, true).length === 0
-      ) {
-        return yield* new RatstackPublishCheckError({
-          reason: `${url} does not serve a documentation page with its own canonical URL. A 200 response alone could be a soft 404. Fix: include this sitemap page in the reader assets with its title, content and canonical URL.`,
-        });
-      }
-
-      yield* Console.log(`${url} answers 200 HTML without noindex`);
+      yield* verifyLiveSitemapPage(url, response);
 
       continue;
     }
@@ -579,19 +592,8 @@ export const verifySitemapPages = Effect.fn(
       });
     }
 
-    const previewDocument = parseDocument(response.body);
-    const liveDocument = parseDocument(live.body);
-
-    const canonical = DomUtils.getElementsByTagName(
-      "link",
-      previewDocument.children
-    ).find((link) => link.attribs.rel === "canonical")?.attribs.href;
-
-    const liveCanonical = DomUtils.getElementsByTagName(
-      "link",
-      liveDocument.children
-    ).find((link) => link.attribs.rel === "canonical")?.attribs.href;
-
+    const canonical = canonicalOf(response.body);
+    const liveCanonical = canonicalOf(live.body);
     const comparison = homePageWords(live.body, response.body, true);
 
     if (
@@ -674,12 +676,29 @@ const verifyDeployedSite = Effect.fn("ratstackPublishCheck.verify")(
 
     yield* Console.log(`${home} answers 200 with title '${homeTitle}'`);
 
-    if (basePath !== "") {
+    if (basePath === "") {
+      const path = yield* Path.Path;
+      const root = path.resolve(import.meta.dirname, "../../..");
+      const files = yield* builtFiles(root, builtSiteDirectory);
+
+      for (const asset of files) {
+        if (asset.endsWith(".html")) {
+          continue;
+        }
+
+        const url = `${docsOrigin}${asset.slice(builtSiteDirectory.length)}`;
+        const response = yield* get(url);
+
+        yield* expectPage(url, response, "index");
+      }
+    } else {
       const fs = yield* FileSystem.FileSystem;
       const old = yield* get(`${docsOrigin}/`);
+
       const recorded = yield* decodeOldSiteRecord(
         yield* fs.readFileString(file)
       );
+
       const oldTitle = titleOf(old.body);
 
       if (old.status !== recorded.status || oldTitle !== recorded.title) {
@@ -696,21 +715,6 @@ const verifyDeployedSite = Effect.fn("ratstackPublishCheck.verify")(
         home,
         homePageWords(old.body, homeResponse.body)
       );
-    } else {
-      const path = yield* Path.Path;
-      const root = path.resolve(import.meta.dirname, "../../..");
-      const files = yield* builtFiles(root, builtSiteDirectory);
-
-      for (const asset of files) {
-        if (asset.endsWith(".html")) {
-          continue;
-        }
-
-        const url = `${docsOrigin}${asset.slice(builtSiteDirectory.length)}`;
-        const response = yield* get(url);
-
-        yield* expectPage(url, response, "index");
-      }
     }
 
     const sitemapUrl = `${docsOrigin}${basePath}${docsSitemapPath}`;

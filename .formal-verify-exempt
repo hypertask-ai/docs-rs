@@ -1,0 +1,1 @@
+Deployed docs.hypertask.ai is a read-only static documentation reader on Cloudflare Workers with no database writes, auth, billing, concurrency, state machines, or unsafe code.
