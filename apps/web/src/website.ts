@@ -53,6 +53,7 @@ export class Website extends Cloudflare.Website.Foldkit<Website>()(
     const stage = yield* Stage;
     const generation = yield* contentGeneration;
     const preview = /^pr-[1-9][0-9]*$/u.test(stage);
+    const isDocsRatstack = stage === "docs-ratstack";
 
     const siteBasePath = yield* Config.String("SITE_BASE_PATH").pipe(
       Config.withDefault(""),
@@ -76,7 +77,8 @@ export class Website extends Cloudflare.Website.Foldkit<Website>()(
         ],
       },
       env: {
-        BACKEND: preview || mounted ? PreviewRpcBackend : RpcBackend,
+        BACKEND:
+          preview || mounted || isDocsRatstack ? PreviewRpcBackend : RpcBackend,
         CONTENT_GENERATION: generation,
       },
       observability: traceObservability(traces),
@@ -92,12 +94,15 @@ export class Website extends Cloudflare.Website.Foldkit<Website>()(
         }
       : props;
 
-    if (mounted) {
+    if (mounted || isDocsRatstack) {
       return {
         ...tracedProps,
         routes: [
           {
-            pattern: `${docsPublishHost}${siteBasePath}*`,
+            pattern:
+              siteBasePath === ""
+                ? `${docsPublishHost}/*`
+                : `${docsPublishHost}${siteBasePath}*`,
             zoneName: docsPublishZoneName,
           },
         ],

@@ -57,8 +57,13 @@ const titleOf = (html: string): string =>
   /<title>(?<title>[^<]*)<\/title>/u.exec(html)?.groups?.title ?? "";
 
 const robotsMetaOf = (html: string): string =>
-  /<meta[^>]*name="robots"[^>]*content="(?<content>[^"]*)"/u.exec(html)?.groups
-    ?.content ?? "";
+  DomUtils.getElementsByTagName("meta", parseDocument(html).children)
+    .flatMap((meta) =>
+      meta.attribs.name?.toLowerCase() === "robots"
+        ? [meta.attribs.content ?? ""]
+        : []
+    )
+    .join(",");
 
 const addressPath = (address: string): string =>
   address.split(/[?#]/u)[0] ?? "";
@@ -233,11 +238,38 @@ export const basePathEscapeFindings = (
 ): readonly string[] =>
   [
     ...new Set(
-      files.flatMap(({ file, text }) =>
-        sameSiteAddresses(file, text)
+      files.flatMap(({ file, text }) => {
+        if (basePath === "") {
+          const findings = text.includes("/ratstack/")
+            ? [`${file} contains /ratstack/`]
+            : [];
+
+          if (file.endsWith(".html")) {
+            const document = parseDocument(text);
+
+            for (const link of DomUtils.getElementsByTagName(
+              "link",
+              document.children
+            )) {
+              const href = link.attribs.href ?? "";
+
+              if (
+                link.attribs.rel === "canonical" &&
+                URL.canParse(href) &&
+                /(?:^|\.)ratstack\.sh$/u.test(new URL(href).hostname)
+              ) {
+                findings.push(`${file} points at canonical ${href}`);
+              }
+            }
+          }
+
+          return findings;
+        }
+
+        return sameSiteAddresses(file, text)
           .filter((address) => escapesSiteBasePath(basePath, address))
-          .map((address) => `${file} points at ${address}`)
-      )
+          .map((address) => `${file} points at ${address}`);
+      })
     ),
   ].toSorted();
 
@@ -251,12 +283,17 @@ export const requireBasePathAddresses = Effect.fn(
 
   if (escapes.length > 0) {
     return yield* new RatstackPublishCheckError({
-      reason: `Base path check for ${basePath} found these files and addresses outside it:\n${escapes.join("\n")}\nFix: write each address through addSiteBasePath in apps/web/src/site-base-path.ts so the page, stylesheet or script stays under ${basePath}.`,
+      reason:
+        basePath === ""
+          ? `The live build contains preview paths or Rat Stack canonical URLs:\n${escapes.join("\n")}\nThese addresses would send readers away from the live docs. Fix: build with SITE_BASE_PATH empty and use docs.hypertask.ai for canonical URLs.`
+          : `Base path check for ${basePath} found these files and addresses outside it:\n${escapes.join("\n")}\nFix: write each address through addSiteBasePath in apps/web/src/site-base-path.ts so the page, stylesheet or script stays under ${basePath}.`,
     });
   }
 
   return yield* Console.log(
-    `Base path audit passed: ${files.length} built files keep every same-site address under ${basePath}`
+    basePath === ""
+      ? `Live address audit passed: ${files.length} built files have no preview paths or Rat Stack canonical URLs`
+      : `Base path audit passed: ${files.length} built files keep every same-site address under ${basePath}`
   );
 });
 
@@ -344,7 +381,8 @@ export const expectPage = (
     readonly body: string;
     readonly headers: Readonly<Record<string, string | undefined>>;
     readonly status: number;
-  }
+  },
+  expectedRobots: "index" | "noindex" = "noindex"
 ) =>
   Effect.gen(function* expectPageResponse() {
     const robots = response.headers[noindexHeader] ?? "";
@@ -355,7 +393,16 @@ export const expectPage = (
       });
     }
 
-    if (!robots.includes("noindex")) {
+    if (
+      expectedRobots === "index" &&
+      robots.toLowerCase().includes("noindex")
+    ) {
+      return yield* new RatstackPublishCheckError({
+        reason: `${url} answers with X-Robots-Tag: noindex, hiding the live docs from search. Fix: rebuild with SITE_BASE_PATH empty and publish again.`,
+      });
+    }
+
+    if (expectedRobots === "noindex" && !robots.includes("noindex")) {
       return yield* new RatstackPublishCheckError({
         reason: `${url} answers without X-Robots-Tag: noindex, so the preview could compete with the live docs site in search. Fix: set SITE_BASE_PATH when building the site, which owns both the header and the page robots meta tag.`,
       });
@@ -367,7 +414,13 @@ export const expectPage = (
 
     const meta = robotsMetaOf(response.body);
 
-    if (!meta.includes("noindex")) {
+    if (expectedRobots === "index" && meta.toLowerCase().includes("noindex")) {
+      return yield* new RatstackPublishCheckError({
+        reason: `${url} answers HTML with a noindex robots meta tag, hiding the live docs from search. Fix: rebuild with SITE_BASE_PATH empty and publish again.`,
+      });
+    }
+
+    if (expectedRobots === "noindex" && !meta.includes("noindex")) {
       return yield* new RatstackPublishCheckError({
         reason: `${url} answers HTML without a robots meta tag with noindex. Fix: set SITE_BASE_PATH when building the site, which owns both the page robots meta tag and the header.`,
       });
@@ -470,6 +523,38 @@ export const requireBuiltSitemapPages = Effect.fn(
   );
 });
 
+const canonicalOf = (html: string): string | undefined =>
+  DomUtils.getElementsByTagName("link", parseDocument(html).children).find(
+    (link) => link.attribs.rel === "canonical"
+  )?.attribs.href;
+
+const verifyLiveSitemapPage = Effect.fn(
+  "ratstackPublishCheck.verifyLiveSitemapPage"
+)(function* verifyLiveSitemapPage(
+  url: string,
+  response: {
+    readonly body: string;
+    readonly headers: Readonly<Record<string, string>>;
+  }
+) {
+  const title = titleOf(response.body);
+  const canonical = canonicalOf(response.body);
+
+  if (
+    !isHtmlResponse(response.headers) ||
+    title === "" ||
+    title.startsWith("404 |") ||
+    canonical !== url ||
+    wordsIn(response.body, true).length === 0
+  ) {
+    return yield* new RatstackPublishCheckError({
+      reason: `${url} does not serve a documentation page with its own canonical URL. A 200 response alone could be a soft 404. Fix: include this sitemap page in the reader assets with its title, content and canonical URL.`,
+    });
+  }
+
+  return yield* Console.log(`${url} answers 200 HTML without noindex`);
+});
+
 export const verifySitemapPages = Effect.fn(
   "ratstackPublishCheck.verifySitemapPages"
 )(function* verifySitemapPages(basePath: string, xml: string) {
@@ -485,7 +570,13 @@ export const verifySitemapPages = Effect.fn(
     const url = `${docsOrigin}${address}`;
     const response = yield* get(url);
 
-    yield* expectPage(url, response);
+    yield* expectPage(url, response, basePath === "" ? "index" : "noindex");
+
+    if (basePath === "") {
+      yield* verifyLiveSitemapPage(url, response);
+
+      continue;
+    }
 
     const live = yield* get(`${docsOrigin}${address.slice(basePath.length)}`);
     const title = titleOf(response.body);
@@ -501,19 +592,8 @@ export const verifySitemapPages = Effect.fn(
       });
     }
 
-    const previewDocument = parseDocument(response.body);
-    const liveDocument = parseDocument(live.body);
-
-    const canonical = DomUtils.getElementsByTagName(
-      "link",
-      previewDocument.children
-    ).find((link) => link.attribs.rel === "canonical")?.attribs.href;
-
-    const liveCanonical = DomUtils.getElementsByTagName(
-      "link",
-      liveDocument.children
-    ).find((link) => link.attribs.rel === "canonical")?.attribs.href;
-
+    const canonical = canonicalOf(response.body);
+    const liveCanonical = canonicalOf(live.body);
     const comparison = homePageWords(live.body, response.body, true);
 
     if (
@@ -537,13 +617,6 @@ export const verifySitemapPages = Effect.fn(
 
 const auditBuiltSite = Effect.gen(function* auditBuiltSite() {
   const basePath = siteBasePath();
-
-  if (basePath === "") {
-    return yield* new RatstackPublishCheckError({
-      reason:
-        "SITE_BASE_PATH is empty, so there is no base path to audit. Fix: set SITE_BASE_PATH to /ratstack before building the site that this check reads.",
-    });
-  }
 
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -580,28 +653,6 @@ const verifyDeployedSite = Effect.fn("ratstackPublishCheck.verify")(
   function* verifyDeployedSite(file: string) {
     const basePath = siteBasePath();
 
-    if (basePath === "") {
-      return yield* new RatstackPublishCheckError({
-        reason:
-          "SITE_BASE_PATH is empty, so the deploy would sit on the root of docs.hypertask.ai. Fix: set SITE_BASE_PATH to /ratstack and publish again.",
-      });
-    }
-
-    const fs = yield* FileSystem.FileSystem;
-    const old = yield* get(`${docsOrigin}/`);
-    const recorded = yield* decodeOldSiteRecord(yield* fs.readFileString(file));
-    const oldTitle = titleOf(old.body);
-
-    if (old.status !== recorded.status || oldTitle !== recorded.title) {
-      return yield* new RatstackPublishCheckError({
-        reason: `${docsOrigin}/ changed during this publish: it answered ${recorded.status} with title '${recorded.title}' before the deploy and ${old.status} with title '${oldTitle}' after it. Fix: the old site must stay untouched; check the route pattern on the new Worker and roll back anything that reached the old project.`,
-      });
-    }
-
-    yield* Console.log(
-      `The old site still answers ${old.status} with title '${oldTitle}'`
-    );
-
     const home = `${docsOrigin}${basePath}/`;
     const homeResponse = yield* get(home);
 
@@ -609,7 +660,11 @@ const verifyDeployedSite = Effect.fn("ratstackPublishCheck.verify")(
 
     const expectedTitle = titleOf(builtHome);
 
-    yield* expectPage(home, homeResponse);
+    yield* expectPage(
+      home,
+      homeResponse,
+      basePath === "" ? "index" : "noindex"
+    );
 
     const homeTitle = titleOf(homeResponse.body);
 
@@ -621,20 +676,62 @@ const verifyDeployedSite = Effect.fn("ratstackPublishCheck.verify")(
 
     yield* Console.log(`${home} answers 200 with title '${homeTitle}'`);
 
-    yield* requireHomePageWords(
-      home,
-      homePageWords(old.body, homeResponse.body)
-    );
+    if (basePath === "") {
+      const path = yield* Path.Path;
+      const root = path.resolve(import.meta.dirname, "../../..");
+      const files = yield* builtFiles(root, builtSiteDirectory);
+
+      for (const asset of files) {
+        if (asset.endsWith(".html")) {
+          continue;
+        }
+
+        const url = `${docsOrigin}${asset.slice(builtSiteDirectory.length)}`;
+        const response = yield* get(url);
+
+        yield* expectPage(url, response, "index");
+      }
+    } else {
+      const fs = yield* FileSystem.FileSystem;
+      const old = yield* get(`${docsOrigin}/`);
+
+      const recorded = yield* decodeOldSiteRecord(
+        yield* fs.readFileString(file)
+      );
+
+      const oldTitle = titleOf(old.body);
+
+      if (old.status !== recorded.status || oldTitle !== recorded.title) {
+        return yield* new RatstackPublishCheckError({
+          reason: `${docsOrigin}/ changed during this publish: it answered ${recorded.status} with title '${recorded.title}' before the deploy and ${old.status} with title '${oldTitle}' after it. Fix: the old site must stay untouched; check the route pattern on the new Worker and roll back anything that reached the old project.`,
+        });
+      }
+
+      yield* Console.log(
+        `The old site still answers ${old.status} with title '${oldTitle}'`
+      );
+
+      yield* requireHomePageWords(
+        home,
+        homePageWords(old.body, homeResponse.body)
+      );
+    }
 
     const sitemapUrl = `${docsOrigin}${basePath}${docsSitemapPath}`;
     const sitemap = yield* get(sitemapUrl);
 
-    yield* expectPage(sitemapUrl, sitemap);
+    yield* expectPage(
+      sitemapUrl,
+      sitemap,
+      basePath === "" ? "index" : "noindex"
+    );
 
     const count = yield* verifySitemapPages(basePath, sitemap.body);
 
     yield* Console.log(
-      `Smoke check passed: the old site is unchanged and ${1 + count} addresses under ${basePath} answer 200 with noindex`
+      basePath === ""
+        ? `Smoke check passed: live docs, built assets and ${count} sitemap pages answer 200 without noindex`
+        : `Smoke check passed: the old site is unchanged and ${1 + count} addresses under ${basePath} answer 200 with noindex`
     );
 
     return count;
@@ -710,13 +807,6 @@ const gateBuiltHome = Effect.fn("ratstackPublishCheck.gate")(
     yield* requireRouteCanMatch();
 
     const basePath = siteBasePath();
-
-    if (basePath === "") {
-      return yield* new RatstackPublishCheckError({
-        reason:
-          "SITE_BASE_PATH is empty, so the home page this check compares is the site root. Fix: set SITE_BASE_PATH to /ratstack before building the site that this check reads.",
-      });
-    }
 
     const builtHome = yield* builtHomePage(basePath);
 
