@@ -3,11 +3,7 @@ import { Effect, Layer, Option, Schema } from "effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
-import {
-  DocsMcpContentReader,
-  docsMcpPagePathCandidates,
-  type DocsMcpPageFile,
-} from "./docs-mcp-reader.js";
+import * as DocsMcpReader from "./docs-mcp-reader.js";
 
 export interface GithubDocsMcpSettings {
   readonly branch: string;
@@ -132,7 +128,7 @@ const listGithubDirectory = (
   client: HttpClient.HttpClient,
   settings: GithubDocsMcpSettings,
   directory: string
-): Effect.Effect<readonly DocsMcpPageFile[], DocsMcpReadError> =>
+): Effect.Effect<readonly DocsMcpReader.DocsMcpPageFile[], DocsMcpReadError> =>
   Effect.gen(function* listDirectory() {
     const response = yield* sendGithub(
       client,
@@ -197,7 +193,7 @@ const resolveGithubPagePath = (
   page: string
 ): Effect.Effect<Option.Option<string>, DocsMcpReadError> =>
   Effect.gen(function* resolvePage() {
-    for (const candidate of docsMcpPagePathCandidates(page)) {
+    for (const candidate of DocsMcpReader.docsMcpPagePathCandidates(page)) {
       const response = yield* sendGithub(
         client,
         settings,
@@ -227,11 +223,11 @@ export const githubDocsMcpContentReaderLayer = (
   settings: GithubDocsMcpSettings
 ) =>
   Layer.effect(
-    DocsMcpContentReader,
+    DocsMcpReader.DocsMcpContentReader,
     Effect.gen(function* makeGithubReader() {
       const client = yield* HttpClient.HttpClient;
 
-      return DocsMcpContentReader.of({
+      return DocsMcpReader.DocsMcpContentReader.of({
         listPageFiles: () =>
           listGithubDirectory(client, settings, settings.docsBasePath),
         readPageFile: (path) =>
