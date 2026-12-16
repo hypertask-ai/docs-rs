@@ -177,7 +177,7 @@ it.effect(
 
       expect(result.isError).toBe(true);
       expect(result.content[0]?.text).toContain(
-        "broken.mdx:4: <Unimported> is used but never imported"
+        "broken.mdx:5: <Unimported> is used but never imported"
       );
       expect(result.content[0]?.text).toContain(
         "check-mdx: 2 problem(s) would break the docs build. Nothing was saved; fix the lines above and save again."
