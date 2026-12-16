@@ -5,8 +5,8 @@ import {
   triggerDeployContract,
   updateSidebarConfigContract,
   writePageContract,
-} from "@hypertask-docs/core/docs-mcp-contracts";
-import type { DocsMcpToolResult } from "@hypertask-docs/core/docs-mcp-contracts";
+} from "@hypertask-docs/core/docs-mcp-write-contracts";
+import type { DocsMcpWriteToolResult as DocsMcpToolResult } from "@hypertask-docs/core/docs-mcp-write-contracts";
 import { Effect, Option } from "effect";
 
 import { DocsMcpWriteAccess } from "../docs-mcp-write-access.js";
