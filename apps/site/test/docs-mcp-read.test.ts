@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { DocsMcpPage } from "@hypertask-docs/core/docs-mcp-contracts";
+import { DocsMcpPageSchema } from "@hypertask-docs/core/docs-mcp-contracts";
 import { Effect, Schema } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
@@ -33,7 +33,7 @@ it.effect("list_pages returns decoded pages sorted by path", () =>
     const result = yield* listPages.handler({}).pipe(Effect.provide(layer));
 
     const pages = yield* Schema.decodeUnknownEffect(
-      Schema.fromJsonString(Schema.Array(DocsMcpPage))
+      Schema.fromJsonString(Schema.Array(DocsMcpPageSchema))
     )(result.content[0]?.text ?? "[]");
 
     expect(pages).toEqual([
@@ -80,24 +80,24 @@ it.effect("read_sidebar_config returns the config text", () =>
   })
 );
 
+const fetchHealthEndpoint = (path: string, method: string) =>
+  Effect.gen(function* fetchHealth() {
+    const request = HttpServerRequest.fromWeb(
+      new Request(`https://docs.hypertask.ai${path}`, { method })
+    );
+
+    const response = HttpServerResponse.toWeb(yield* docsMcpHealth(request));
+
+    const body = yield* Effect.promise(() => response.text());
+
+    return { body, headers: response.headers, status: response.status };
+  });
+
 it.effect("health responds on GET / and /health and 404s elsewhere", () =>
   Effect.gen(function* checkDocsMcpHealth() {
-    const fetch = (path: string, method: string) =>
-      Effect.gen(function* fetchHealth() {
-        const request = HttpServerRequest.fromWeb(
-          new Request(`https://docs.hypertask.ai${path}`, { method })
-        );
-        const response = HttpServerResponse.toWeb(
-          yield* docsMcpHealth(request)
-        );
-        const body = yield* Effect.promise(() => response.text());
-
-        return { body, headers: response.headers, status: response.status };
-      });
-
-    const root = yield* fetch("/", "GET");
-    const health = yield* fetch("/health", "GET");
-    const post = yield* fetch("/health", "POST");
+    const root = yield* fetchHealthEndpoint("/", "GET");
+    const health = yield* fetchHealthEndpoint("/health", "GET");
+    const post = yield* fetchHealthEndpoint("/health", "POST");
 
     const healthBody = yield* Schema.decodeUnknownEffect(
       Schema.fromJsonString(

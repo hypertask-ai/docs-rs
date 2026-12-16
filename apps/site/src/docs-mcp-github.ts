@@ -3,9 +3,11 @@ import { Effect, Layer, Option, Schema } from "effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
-import { DocsMcpContentReader } from "./docs-mcp-reader.js";
-import type { DocsMcpPageFile } from "./docs-mcp-reader.js";
-import { docsMcpPagePathCandidates } from "./docs-mcp-reader.js";
+import {
+  DocsMcpContentReader,
+  docsMcpPagePathCandidates,
+  type DocsMcpPageFile,
+} from "./docs-mcp-reader.js";
 
 export interface GithubDocsMcpSettings {
   readonly branch: string;
@@ -59,6 +61,7 @@ const sendGithub = (
 
 const decodeBase64 = (encoded: string) => {
   const binary = atob(encoded.replaceAll("\n", ""));
+
   const bytes = Uint8Array.from(
     binary,
     (character) => character.codePointAt(0) ?? 0
@@ -161,6 +164,7 @@ const listGithubDirectory = (
       )
     );
 
+    // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach is the Effect combinator, not Array#forEach with a thisArg.
     const groups = yield* Effect.forEach(items, (item) => {
       if (item.type === "dir") {
         return listGithubDirectory(client, settings, item.path);

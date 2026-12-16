@@ -21,13 +21,19 @@ export {
 } from "./contracts.js";
 
 export {
-  DocsMcpPage,
+  DocsMcpPageSchema,
   DocsMcpReadError,
-  DocsMcpTextPart,
-  DocsMcpToolResult,
+  DocsMcpTextPartSchema,
+  DocsMcpToolResultSchema,
   listPagesContract,
   readPageContract,
   readSidebarConfigContract,
+} from "./docs-mcp-contracts.js";
+
+export type {
+  DocsMcpPage,
+  DocsMcpTextPart,
+  DocsMcpToolResult,
 } from "./docs-mcp-contracts.js";
 
 export { capabilities, inspectFile } from "./inspect-file.js";

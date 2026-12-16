@@ -1,27 +1,27 @@
 import { defineContract } from "@hypertask-docs/capability/contract";
 import { Schema } from "effect";
 
-export const DocsMcpPage = Schema.Struct({
+export const DocsMcpPageSchema = Schema.Struct({
   description: Schema.String,
   path: Schema.String,
   slug: Schema.String,
   title: Schema.String,
 });
 
-export type DocsMcpPage = typeof DocsMcpPage.Type;
+export type DocsMcpPage = typeof DocsMcpPageSchema.Type;
 
-export const DocsMcpTextPart = Schema.Struct({
+export const DocsMcpTextPartSchema = Schema.Struct({
   text: Schema.String,
   type: Schema.Literal("text"),
 });
 
-export type DocsMcpTextPart = typeof DocsMcpTextPart.Type;
+export type DocsMcpTextPart = typeof DocsMcpTextPartSchema.Type;
 
-export const DocsMcpToolResult = Schema.Struct({
-  content: Schema.Array(DocsMcpTextPart),
+export const DocsMcpToolResultSchema = Schema.Struct({
+  content: Schema.Array(DocsMcpTextPartSchema),
 });
 
-export type DocsMcpToolResult = typeof DocsMcpToolResult.Type;
+export type DocsMcpToolResult = typeof DocsMcpToolResultSchema.Type;
 
 export class DocsMcpReadError extends Schema.TaggedError<
   DocsMcpReadError,
@@ -39,7 +39,7 @@ export const listPagesContract = defineContract("list_pages", {
     "List all documentation pages with their paths, titles, and descriptions",
   failure: DocsMcpReadError,
   input: Schema.Struct({}),
-  output: DocsMcpToolResult,
+  output: DocsMcpToolResultSchema,
 });
 
 export const readPageContract = defineContract("read_page", {
@@ -52,7 +52,7 @@ export const readPageContract = defineContract("read_page", {
       description: "Page slug or file path, e.g. 'features/ai-features'",
     }),
   }),
-  output: DocsMcpToolResult,
+  output: DocsMcpToolResultSchema,
 });
 
 export const readSidebarConfigContract = defineContract("read_sidebar_config", {
@@ -61,5 +61,5 @@ export const readSidebarConfigContract = defineContract("read_sidebar_config", {
     "Read the current astro.config.mjs to see the sidebar structure and site configuration",
   failure: DocsMcpReadError,
   input: Schema.Struct({}),
-  output: DocsMcpToolResult,
+  output: DocsMcpToolResultSchema,
 });

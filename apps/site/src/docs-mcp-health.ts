@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 export const docsMcpServiceName = "hypertask-docs-mcp";
