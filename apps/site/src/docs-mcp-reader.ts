@@ -1,5 +1,5 @@
-import { DocsMcpReadError } from "@hypertask-docs/core/contracts";
-import type { DocsMcpPage } from "@hypertask-docs/core/contracts";
+import { DocsMcpReadError } from "@hypertask-docs/core/docs-mcp-contracts";
+import type { DocsMcpPage } from "@hypertask-docs/core/docs-mcp-contracts";
 import { Context, Effect, Layer, Option } from "effect";
 
 export interface DocsMcpPageFile {

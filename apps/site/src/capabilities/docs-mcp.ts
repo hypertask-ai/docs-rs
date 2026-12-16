@@ -3,8 +3,8 @@ import {
   listPagesContract,
   readPageContract,
   readSidebarConfigContract,
-} from "@hypertask-docs/core/contracts";
-import type { DocsMcpToolResult } from "@hypertask-docs/core/contracts";
+} from "@hypertask-docs/core/docs-mcp-contracts";
+import type { DocsMcpToolResult } from "@hypertask-docs/core/docs-mcp-contracts";
 import { Effect, Option } from "effect";
 
 import { DocsMcpContentReader, docsMcpPageOf } from "../docs-mcp-reader.js";

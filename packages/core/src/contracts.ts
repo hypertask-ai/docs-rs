@@ -31,16 +31,6 @@ export {
 
 export { UnknownPrompt } from "./unknown-prompt.js";
 
-export {
-  DocsMcpPage,
-  DocsMcpReadError,
-  DocsMcpTextPart,
-  DocsMcpToolResult,
-  listPagesContract,
-  readPageContract,
-  readSidebarConfigContract,
-} from "./docs-mcp-contracts.js";
-
 export { UnknownPerson } from "./unknown-person.js";
 
 export { AssetReadError } from "./asset-read-error.js";

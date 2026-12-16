@@ -79,6 +79,11 @@
       "import": "./dist/contracts.js",
       "default": "./dist/contracts.js"
     },
+    "./docs-mcp-contracts": {
+      "types": "./src/docs-mcp-contracts.ts",
+      "import": "./dist/docs-mcp-contracts.js",
+      "default": "./dist/docs-mcp-contracts.js"
+    },
     "./changelog": {
       "types": "./src/changelog.ts",
       "import": "./dist/changelog.js",

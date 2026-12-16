@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { DocsMcpPage } from "@hypertask-docs/core/contracts";
+import { DocsMcpPage } from "@hypertask-docs/core/docs-mcp-contracts";
 import { Effect, Schema } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";

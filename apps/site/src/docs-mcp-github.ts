@@ -1,4 +1,4 @@
-import { DocsMcpReadError } from "@hypertask-docs/core/contracts";
+import { DocsMcpReadError } from "@hypertask-docs/core/docs-mcp-contracts";
 import { Effect, Layer, Option, Schema } from "effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
