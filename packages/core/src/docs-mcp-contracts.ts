@@ -8,14 +8,20 @@ export const DocsMcpPage = Schema.Struct({
   title: Schema.String,
 });
 
+export type DocsMcpPage = typeof DocsMcpPage.Type;
+
 export const DocsMcpTextPart = Schema.Struct({
   text: Schema.String,
   type: Schema.Literal("text"),
 });
 
+export type DocsMcpTextPart = typeof DocsMcpTextPart.Type;
+
 export const DocsMcpToolResult = Schema.Struct({
   content: Schema.Array(DocsMcpTextPart),
 });
+
+export type DocsMcpToolResult = typeof DocsMcpToolResult.Type;
 
 export class DocsMcpReadError extends Schema.TaggedError<
   DocsMcpReadError,
