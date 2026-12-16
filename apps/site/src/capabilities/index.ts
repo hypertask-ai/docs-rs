@@ -24,6 +24,13 @@ import { search } from "./search.js";
 export { read } from "./read.js";
 
 export {
+  docsMcpReadCapabilities,
+  listPages,
+  readPage,
+  readSidebarConfig,
+} from "./docs-mcp.js";
+
+export {
   listCafeNews,
   listCafeProjects,
   listPeople,

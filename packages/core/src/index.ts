@@ -20,6 +20,22 @@ export {
   searchDocsContract,
 } from "./contracts.js";
 
+export {
+  DocsMcpPageSchema,
+  DocsMcpReadError,
+  DocsMcpTextPartSchema,
+  DocsMcpToolResultSchema,
+  listPagesContract,
+  readPageContract,
+  readSidebarConfigContract,
+} from "./docs-mcp-contracts.js";
+
+export type {
+  DocsMcpPage,
+  DocsMcpTextPart,
+  DocsMcpToolResult,
+} from "./docs-mcp-contracts.js";
+
 export { capabilities, inspectFile } from "./inspect-file.js";
 
 export { PromptLibrary, getPrompt, listPrompts } from "./prompts.js";
