@@ -9,12 +9,7 @@ import {
 import type { DocsMcpToolResult } from "@hypertask-docs/core/docs-mcp-contracts";
 import { Effect, Option } from "effect";
 
-import { validateMdxPage } from "../docs-mcp-mdx-rules.js";
-import {
-  DocsMcpWriteAccess,
-  DocsMcpWriter,
-  docsPublishWorkflow,
-} from "../docs-mcp-writer.js";
+import { DocsMcpWriteAccess } from "../docs-mcp-write-access.js";
 import type { DocsMcpWriteTool } from "../docs-mcp-writer.js";
 
 const titlePattern = /^title:\s*(?<value>.+)$/mu;
@@ -54,13 +49,18 @@ const writerUnavailable = () =>
     reason: "configuration",
   });
 
-const requireWriter = Effect.serviceOption(DocsMcpWriter).pipe(
-  Effect.flatMap((writer) =>
-    Option.isNone(writer)
-      ? Effect.fail(writerUnavailable())
-      : Effect.succeed(writer.value)
-  )
-);
+const requireWriter = Effect.gen(function* loadDocsMcpWriter() {
+  const { DocsMcpWriter } = yield* Effect.promise(
+    () => import("../docs-mcp-writer.js")
+  );
+  const writer = yield* Effect.serviceOption(DocsMcpWriter);
+
+  if (Option.isNone(writer)) {
+    return yield* Effect.fail(writerUnavailable());
+  }
+
+  return writer.value;
+});
 
 const normalizedPagePath = (path: string, content: string) => {
   if (!content.includes("import ") || path.endsWith(".mdx")) {
@@ -100,6 +100,9 @@ export const writePage = implement(
       const pagePath = normalizedPagePath(path, content);
 
       if (pagePath.endsWith(".mdx")) {
+        const { validateMdxPage } = yield* Effect.promise(
+          () => import("../docs-mcp-mdx-rules.js")
+        );
         const problems = validateMdxPage(content);
 
         if (problems.length > 0) {
@@ -190,6 +193,9 @@ export const triggerDeploy = implement(triggerDeployContract, () =>
       return writeRefusal;
     }
 
+    const { docsPublishWorkflow } = yield* Effect.promise(
+      () => import("../docs-mcp-writer.js")
+    );
     const writer = yield* requireWriter;
 
     yield* writer.triggerDeploy();
