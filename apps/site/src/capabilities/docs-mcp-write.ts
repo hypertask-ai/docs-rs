@@ -1,14 +1,12 @@
 import { implement } from "@hypertask-docs/capability/implement";
 import {
+  DocsMcpWriteError,
   deletePageContract,
   triggerDeployContract,
   updateSidebarConfigContract,
   writePageContract,
 } from "@hypertask-docs/core/docs-mcp-contracts";
-import type {
-  DocsMcpToolResult,
-  DocsMcpWriteError,
-} from "@hypertask-docs/core/docs-mcp-contracts";
+import type { DocsMcpToolResult } from "@hypertask-docs/core/docs-mcp-contracts";
 import { Effect, Option } from "effect";
 
 import { validateMdxPage } from "../docs-mcp-mdx-rules.js";
