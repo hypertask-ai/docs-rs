@@ -1,0 +1,131 @@
+name: Docs Refs Schedule
+
+on:
+  schedule:
+    - cron: "0,30 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: docs-refs-main
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Regenerate references
+    if: vars.DOCS_REFS_ENABLED == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: scheduled-jobs
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 24.18.0
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af
+        with:
+          node-version: 24.18.0
+
+      - name: Enable corepack pnpm
+        run: corepack enable && corepack prepare pnpm@11.3.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Fetch pinned source objects
+        run: pnpm sources:fetch
+
+      - name: Check the agent login
+        env:
+          HYPERTASK_MCP_TOKEN: ${{ secrets.DOCS_REFS_HT_TOKEN }}
+          EXPECTED_AGENT_ID: ${{ vars.DOCS_REFS_AGENT_ID }}
+        run: node scripts/check-agent-token.ts
+
+      - name: Generate MCP reference
+        env:
+          HYPERTASK_MCP_TOKEN: ${{ secrets.DOCS_REFS_HT_TOKEN }}
+        run: node scripts/generate-mcp-reference.ts
+
+      - name: Generate CLI reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/generate-cli-reference.ts
+
+      - name: Format generated references
+        run: pnpm exec oxfmt -- apps/site/content/docs/api/tools-reference.mdx apps/site/content/docs/cli/commands.mdx
+
+      - name: Build
+        run: pnpm turbo run build --concurrency=2
+
+      - name: Publish changed references
+        env:
+          DOCS_REFS_PUSH_KEY: ${{ secrets.DOCS_REFS_PUSH_KEY }}
+          PUBLISH: ${{ vars.DOCS_REFS_PUBLISH }}
+        run: |
+          set -euo pipefail
+          FILES=(apps/site/content/docs/api/tools-reference.mdx apps/site/content/docs/cli/commands.mdx)
+          if git diff --quiet -- "${FILES[@]}" && [ -z "$(git ls-files --others --exclude-standard -- "${FILES[@]}")" ]; then
+            echo "references unchanged"
+            exit 0
+          fi
+          git diff --stat -- "${FILES[@]}"
+          if [ "$PUBLISH" != "true" ]; then
+            echo "references changed; publishing is off until DOCS_REFS_PUBLISH is true"
+            exit 0
+          fi
+          if [ -z "$DOCS_REFS_PUSH_KEY" ]; then
+            echo "push key missing"
+            exit 1
+          fi
+          KEYDIR=$(mktemp -d)
+          trap 'rm -rf "$KEYDIR"' EXIT
+          printf '%s\n' "$DOCS_REFS_PUSH_KEY" > "$KEYDIR/key"
+          chmod 600 "$KEYDIR/key"
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$KEYDIR/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $KEYDIR/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$KEYDIR/known_hosts -o StrictHostKeyChecking=yes"
+          git add -- "${FILES[@]}"
+          git -c user.name="Hypertask docs refs" -c user.email="hypertask-docs-refs@users.noreply.github.com" \
+            commit -m "docs: refresh generated MCP and CLI references"
+          git push git@github.com:hypertask-ai/docs-rs.git HEAD:main
+
+  report:
+    name: Report a failed refresh
+    needs: refresh
+    if: always() && (needs.refresh.result == 'success' || needs.refresh.result == 'failure' || needs.refresh.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open, update, or close the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT: ${{ github.sha }}
+          RESULT: ${{ needs.refresh.result }}
+        run: |
+          set -euo pipefail
+          TITLE="Docs references are not refreshing"
+          EXISTING=$(gh issue list --state open --search "$TITLE in:title" --json number -q '.[0].number')
+          if [ "$RESULT" = "success" ]; then
+            if [ -n "$EXISTING" ]; then
+              gh issue close "$EXISTING" --comment "The scheduled MCP and CLI reference refresh succeeded. Run: ${RUN_URL}"
+            fi
+            exit 0
+          fi
+          BODY="The scheduled MCP and CLI reference refresh ended with: ${RESULT}.
+
+          Run: ${RUN_URL}
+          Commit: ${COMMIT}"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi
