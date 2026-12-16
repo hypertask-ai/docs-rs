@@ -32,9 +32,9 @@ it.effect("list_pages returns decoded pages sorted by path", () =>
   Effect.gen(function* listDocsPages() {
     const result = yield* listPages.handler({}).pipe(Effect.provide(layer));
 
-    const pages = Schema.decodeUnknownSync(Schema.Array(DocsMcpPage))(
-      result.content[0]?.text ?? "[]"
-    );
+    const pages = yield* Schema.decodeUnknownEffect(
+      Schema.fromJsonString(Schema.Array(DocsMcpPage))
+    )(result.content[0]?.text ?? "[]");
 
     expect(pages).toEqual([
       {
@@ -99,12 +99,14 @@ it.effect("health responds on GET / and /health and 404s elsewhere", () =>
     const health = yield* fetch("/health", "GET");
     const post = yield* fetch("/health", "POST");
 
-    expect(root.status).toBe(200);
-    expect(
-      Schema.decodeUnknownSync(
+    const healthBody = yield* Schema.decodeUnknownEffect(
+      Schema.fromJsonString(
         Schema.Struct({ service: Schema.String, status: Schema.String })
-      )(root.body)
-    ).toEqual({
+      )
+    )(root.body);
+
+    expect(root.status).toBe(200);
+    expect(healthBody).toEqual({
       service: "hypertask-docs-mcp",
       status: "ok",
     });
