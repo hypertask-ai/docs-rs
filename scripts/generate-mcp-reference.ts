@@ -100,7 +100,7 @@ const fetchToolsWithRetry = (
       );
       await sleep(wait);
 
-      return runAttempt(attempt + 1);
+      return await runAttempt(attempt + 1);
     }
   };
 
