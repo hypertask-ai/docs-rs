@@ -67,7 +67,7 @@ const normalizedPagePath = (path: string, content: string) => {
     return path;
   }
 
-  const mdxPath = path.replace(/\.md$/, ".mdx");
+  const mdxPath = path.replace(/\.md$/u, ".mdx");
 
   return mdxPath.endsWith(".mdx") ? mdxPath : `${mdxPath}.mdx`;
 };
@@ -76,9 +76,7 @@ const mdxProblemsResult = (
   path: string,
   problems: readonly string[]
 ): DocsMcpToolResult => {
-  const text =
-    problems.map((problem) => `${path}:${problem}`).join("\n") +
-    `\ncheck-mdx: ${problems.length} problem(s) would break the docs build. Nothing was saved; fix the lines above and save again.`;
+  const text = `${problems.map((problem) => `${path}:${problem}`).join("\n")}\ncheck-mdx: ${problems.length} problem(s) would break the docs build. Nothing was saved; fix the lines above and save again.`;
 
   return errorResult(text);
 };

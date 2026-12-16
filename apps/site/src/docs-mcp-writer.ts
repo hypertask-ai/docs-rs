@@ -6,6 +6,8 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import type { GithubDocsMcpSettings } from "./docs-mcp-github.js";
 import { docsMcpPagePathCandidates } from "./docs-mcp-reader.js";
 
+export { DocsMcpWriteAccess } from "./docs-mcp-write-access.js";
+
 export const docsPublishWorkflow = "publish-ratstack.yml";
 
 const GithubFileShaSchema = Schema.Struct({
@@ -49,25 +51,6 @@ export type DocsMcpWriteTool =
 
 export interface DocsMcpWritePolicy {
   readonly authorize: (tool: DocsMcpWriteTool) => Effect.Effect<boolean>;
-}
-
-export class DocsMcpWriteAccess extends Context.Service<
-  DocsMcpWriteAccess,
-  DocsMcpWritePolicy
->()("@hypertask-docs/site/DocsMcpWriteAccess") {
-  static readonly allowAll = Layer.succeed(
-    DocsMcpWriteAccess,
-    DocsMcpWriteAccess.of({
-      authorize: () => Effect.succeed(true),
-    })
-  );
-
-  static readonly denyAll = Layer.succeed(
-    DocsMcpWriteAccess,
-    DocsMcpWriteAccess.of({
-      authorize: () => Effect.succeed(false),
-    })
-  );
 }
 
 interface GithubPutBody {
@@ -329,6 +312,8 @@ const dispatchWorkflow = (
         reason: "response",
       });
     }
+
+    return yield* Effect.void;
   });
 
 export const githubDocsMcpWriterLayer = (settings: GithubDocsMcpSettings) =>

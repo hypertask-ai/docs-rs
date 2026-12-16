@@ -1,6 +1,10 @@
 import { defineContract } from "@hypertask-docs/capability/contract";
 import { Schema } from "effect";
 
+import { DocsMcpWriteError } from "./docs-mcp-write-error.js";
+
+export { DocsMcpWriteError } from "./docs-mcp-write-error.js";
+
 export const DocsMcpPageSchema = Schema.Struct({
   description: Schema.String,
   path: Schema.String,
@@ -64,16 +68,6 @@ export const readSidebarConfigContract = defineContract("read_sidebar_config", {
   input: Schema.Struct({}),
   output: DocsMcpToolResultSchema,
 });
-
-export class DocsMcpWriteError extends Schema.TaggedError<
-  DocsMcpWriteError,
-  { readonly brand: unique symbol }
->()("DocsMcpWriteError", {
-  cause: Schema.Defect(),
-  message: Schema.String,
-  path: Schema.String,
-  reason: Schema.Literals(["configuration", "decode", "request", "response"]),
-}) {}
 
 export const writePageContract = defineContract("write_page", {
   annotations: { idempotent: true, openWorld: true, readOnly: false },

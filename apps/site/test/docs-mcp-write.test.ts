@@ -97,42 +97,37 @@ it.effect(
     })
 );
 
-it.effect(
-  "the MDX page validator rejects invalid frontmatter, bad links and forbidden content",
-  () =>
-    Effect.gen(function* validateMdxRules() {
-      expect(
-        checkMdx("---\ntitle: Test\ndescription: Test\n---\nHello {your name}")
-      ).toEqual([
-        "5: {your name} is read as code; write \\{your name\\} or put it in backticks",
-      ]);
-      expect(
-        checkMdx(
-          'import { Aside } from "@astrojs/starlight/components";\n<Aside type="warning">Heads up</Aside>'
-        )
-      ).toEqual([
-        '2: <Aside type="warning"> is not valid; use note, tip, caution or danger',
-      ]);
-      expect(checkMdx("<Tabs>\n</Tabs>")).toEqual([
-        "1: <Tabs> is used but never imported",
-      ]);
-      expect(
-        validateMdxPage(
-          "---\ntitle: Boxes: one style\ndescription: Test\n---\nHi"
-        )
-      ).toContain(
-        "2: frontmatter is not valid YAML (bad indentation of a mapping entry); quote values that contain a colon"
-      );
-      expect(
-        validateMdxPage(
-          '---\ntitle: "Ok: fine"\ndescription: Test\n---\n[x]({{< ref "y" >}})'
-        )
-      ).toContain("5: MDX cannot be parsed (unsupported shortcode)");
-      expect(validateMdxPage("---\ntitle: Test\n---\nClean text.")).toContain(
-        "1: frontmatter is missing description; add title and description"
-      );
-      expect(
-        validateMdxPage(`---
+it("the MDX page validator rejects invalid frontmatter, bad links and forbidden content", () => {
+  expect(
+    checkMdx("---\ntitle: Test\ndescription: Test\n---\nHello {your name}")
+  ).toEqual([
+    "5: {your name} is read as code; write \\{your name\\} or put it in backticks",
+  ]);
+  expect(
+    checkMdx(
+      'import { Aside } from "@astrojs/starlight/components";\n<Aside type="warning">Heads up</Aside>'
+    )
+  ).toEqual([
+    '2: <Aside type="warning"> is not valid; use note, tip, caution or danger',
+  ]);
+  expect(checkMdx("<Tabs>\n</Tabs>")).toEqual([
+    "1: <Tabs> is used but never imported",
+  ]);
+  expect(
+    validateMdxPage("---\ntitle: Boxes: one style\ndescription: Test\n---\nHi")
+  ).toContain(
+    "2: frontmatter is not valid YAML (bad indentation of a mapping entry); quote values that contain a colon"
+  );
+  expect(
+    validateMdxPage(
+      '---\ntitle: "Ok: fine"\ndescription: Test\n---\n[x]({{< ref "y" >}})'
+    )
+  ).toContain("5: MDX cannot be parsed (unsupported shortcode)");
+  expect(validateMdxPage("---\ntitle: Test\n---\nClean text.")).toContain(
+    "1: frontmatter is missing description; add title and description"
+  );
+  expect(
+    validateMdxPage(`---
 title: Clean {page}
 description: A clean MDX page.
 ---
@@ -146,9 +141,8 @@ import { Aside } from "@astrojs/starlight/components";
 Inline \`{code}\` stays literal.
 <Aside type="note">Useful information.</Aside>
 `)
-      ).toEqual([]);
-    })
-);
+  ).toEqual([]);
+});
 
 it.effect(
   "write_page returns the check-mdx guard refusal and commits nothing for broken MDX",

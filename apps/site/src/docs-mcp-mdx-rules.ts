@@ -1,6 +1,6 @@
 const asideTypes = new Set(["caution", "danger", "note", "tip"]);
 
-const importExportPattern = /^(?:import|export)\s+(.*)$/gmu;
+const importExportPattern = /^(?:import|export)\s+(?<rest>.*)$/gmu;
 
 const identifierPattern = /[A-Za-z_$][\w$]*/gu;
 
@@ -146,7 +146,8 @@ export const checkMdx = (text: string): readonly string[] => {
   const known = new Set<string>();
 
   for (const match of text.matchAll(importExportPattern)) {
-    for (const name of (match[1] ?? "").match(identifierPattern) ?? []) {
+    for (const name of (match.groups?.rest ?? "").match(identifierPattern) ??
+      []) {
       known.add(name);
     }
   }
@@ -216,11 +217,7 @@ const frontmatterKeys = (text: string): readonly string[] => {
 export const validateMdxPage = (text: string): readonly string[] => {
   const requiredProblems: string[] = [];
 
-  if (!frontmatterPattern.test(text)) {
-    requiredProblems.push(
-      "1: frontmatter is required; start the page with --- and include title and description"
-    );
-  } else {
+  if (frontmatterPattern.test(text)) {
     const keys = frontmatterKeys(text);
 
     if (!keys.includes("title")) {
@@ -234,6 +231,10 @@ export const validateMdxPage = (text: string): readonly string[] => {
         "1: frontmatter is missing description; add title and description"
       );
     }
+  } else {
+    requiredProblems.push(
+      "1: frontmatter is required; start the page with --- and include title and description"
+    );
   }
 
   return [...requiredProblems, ...checkMdx(text)];
