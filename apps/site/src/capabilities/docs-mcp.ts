@@ -80,11 +80,3 @@ export const docsMcpReadCapabilities = [
   readPage,
   readSidebarConfig,
 ] as const;
-
-export {
-  deletePage,
-  docsMcpWriteCapabilities,
-  triggerDeploy,
-  updateSidebarConfig,
-  writePage,
-} from "./docs-mcp-write.js";

@@ -53,6 +53,7 @@ const requireWriter = Effect.gen(function* loadDocsMcpWriter() {
   const { DocsMcpWriter } = yield* Effect.promise(
     () => import("../docs-mcp-writer.js")
   );
+
   const writer = yield* Effect.serviceOption(DocsMcpWriter);
 
   if (Option.isNone(writer)) {
@@ -103,6 +104,7 @@ export const writePage = implement(
         const { validateMdxPage } = yield* Effect.promise(
           () => import("../docs-mcp-mdx-rules.js")
         );
+
         const problems = validateMdxPage(content);
 
         if (problems.length > 0) {
@@ -196,6 +198,7 @@ export const triggerDeploy = implement(triggerDeployContract, () =>
     const { docsPublishWorkflow } = yield* Effect.promise(
       () => import("../docs-mcp-writer.js")
     );
+
     const writer = yield* requireWriter;
 
     yield* writer.triggerDeploy();
