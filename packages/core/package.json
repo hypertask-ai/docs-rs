@@ -84,6 +84,11 @@
       "import": "./dist/changelog.js",
       "default": "./dist/changelog.js"
     },
+    "./docs-refs-machine": {
+      "types": "./src/docs-refs-machine.ts",
+      "import": "./dist/docs-refs-machine.js",
+      "default": "./dist/docs-refs-machine.js"
+    },
     "./intake": {
       "types": "./src/intake.ts",
       "import": "./dist/intake.js",
