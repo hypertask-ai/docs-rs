@@ -11,7 +11,7 @@ const workflows: readonly WorkflowSource[] = readdirSync(directory)
   .toSorted((left, right) => left.localeCompare(right, "en"))
   .flatMap((name) =>
     /\.ya?ml$/u.test(name)
-      ? [{ content: readFileSync(path.join(directory, name), "utf8"), name }]
+      ? [{ content: readFileSync(path.join(directory, name), "utf-8"), name }]
       : []
   );
 

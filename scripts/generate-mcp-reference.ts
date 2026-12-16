@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { Schema } from "effect";
 
@@ -46,7 +47,7 @@ const readToken = (): string => {
   }
 
   const config = decodeHtConfig(
-    readFileSync(path.join(homedir(), ".hypertask", "config.json"), "utf8")
+    readFileSync(path.join(homedir(), ".hypertask", "config.json"), "utf-8")
   );
 
   if (config.token.length === 0) {
@@ -55,11 +56,6 @@ const readToken = (): string => {
 
   return config.token;
 };
-
-const sleep = (milliseconds: number): Promise<void> =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, milliseconds);
-  });
 
 const fetchTools = async (token: string): Promise<readonly McpTool[]> => {
   const response = await fetch(SERVER, {
@@ -84,18 +80,15 @@ const fetchTools = async (token: string): Promise<readonly McpTool[]> => {
 
 const retryable = /returned (?:403|429|50\d)/u;
 
-const fetchToolsWithRetry = async (
+const fetchToolsWithRetry = (
   token: string,
   attempts: number
 ): Promise<readonly McpTool[]> => {
-  let lastError: Error | undefined;
-
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+  const runAttempt = async (attempt: number): Promise<readonly McpTool[]> => {
     try {
       return await fetchTools(token);
     } catch (error) {
       const failure = error instanceof Error ? error : new Error(String(error));
-      lastError = failure;
 
       if (attempt >= attempts || !retryable.test(failure.message)) {
         throw failure;
@@ -106,10 +99,12 @@ const fetchToolsWithRetry = async (
         `${failure.message} - retrying in ${wait / 1000}s\n`
       );
       await sleep(wait);
-    }
-  }
 
-  throw lastError ?? new Error("tools/list failed");
+      return runAttempt(attempt + 1);
+    }
+  };
+
+  return runAttempt(1);
 };
 
 const schemaVersionOf = (tools: readonly McpTool[]): string =>
@@ -120,14 +115,14 @@ const schemaVersionOf = (tools: readonly McpTool[]): string =>
 
 const main = async (): Promise<void> => {
   try {
-    const savedResponse = process.argv[2];
+    const [, savedResponse] = process.argv;
 
     const tools =
       savedResponse === undefined
         ? await fetchToolsWithRetry(readToken(), 4)
-        : parseToolsPayload(readFileSync(savedResponse, "utf8"));
+        : parseToolsPayload(readFileSync(savedResponse, "utf-8"));
 
-    const helloNote = readFileSync(HELLO_NOTE, "utf8");
+    const helloNote = readFileSync(HELLO_NOTE, "utf-8");
     const schemaVersion = schemaVersionOf(tools);
 
     writeFileSync(OUT, renderMcpReference(tools, helloNote, schemaVersion));

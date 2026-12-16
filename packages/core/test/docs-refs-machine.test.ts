@@ -38,12 +38,12 @@ const repoRoot = path.resolve(import.meta.dirname, "../../..");
 
 const helloNote = readFileSync(
   path.join(repoRoot, "scripts/reference-notes/hello.md"),
-  "utf8"
+  "utf-8"
 );
 
 const loginNote = readFileSync(
   path.join(repoRoot, "scripts/reference-notes/login.md"),
-  "utf8"
+  "utf-8"
 );
 
 const workflowDirectory = path.join(repoRoot, ".github/workflows");
@@ -56,7 +56,7 @@ const workflowSources: readonly WorkflowSource[] = readdirSync(
     /\.ya?ml$/u.test(name)
       ? [
           {
-            content: readFileSync(path.join(workflowDirectory, name), "utf8"),
+            content: readFileSync(path.join(workflowDirectory, name), "utf-8"),
             name,
           },
         ]
@@ -253,7 +253,7 @@ describe("docs reference rendering", () => {
 
   it("canonicalizes tools independently of input order", () => {
     expect(canonicalToolsJson(tools)).toBe(
-      canonicalToolsJson([...tools].reverse())
+      canonicalToolsJson([...tools].toReversed())
     );
     expect(parseToolsPayload(toolsPayload)).toEqual(tools);
     expect(() => parseToolsPayload("{}")).toThrow("no tools");

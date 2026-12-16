@@ -185,9 +185,29 @@ const escapeText = (value: string): string =>
 const escapeCell = (value: string): string =>
   escapeText(value).replaceAll("|", "\\|").replaceAll(/\n+/gu, " ").trim();
 
+const formatJson = (value: Schema.Json): string => {
+  if (Schema.is(Schema.String)(value)) {
+    return value;
+  }
+
+  if (Schema.is(Schema.Number)(value)) {
+    return String(value);
+  }
+
+  if (Schema.is(Schema.Boolean)(value)) {
+    return value ? "true" : "false";
+  }
+
+  if (value === null) {
+    return "null";
+  }
+
+  return JSON.stringify(value);
+};
+
 const typeOf = (schema: McpParameter): string => {
   if (schema.enum !== undefined) {
-    return schema.enum.map((value) => `\`${String(value)}\``).join(" | ");
+    return schema.enum.map((value) => `\`${formatJson(value)}\``).join(" | ");
   }
 
   if (schema.anyOf !== undefined) {
@@ -212,7 +232,7 @@ export const parameterTable = (
     return "_Takes no parameters._";
   }
 
-  const required = new Set(schema.required ?? []);
+  const required = new Set(schema.required);
 
   const rows = names.map((name) => {
     const property = properties[name] ?? emptyParameter;
@@ -220,7 +240,7 @@ export const parameterTable = (
     const fallback =
       property.default === undefined
         ? ""
-        : ` Defaults to \`${String(property.default)}\`.`;
+        : ` Defaults to \`${formatJson(property.default)}\`.`;
 
     return `| \`${name}\` | ${escapeCell(typeOf(property))} | ${required.has(name) ? "Yes" : "No"} | ${escapeCell((property.description ?? "") + fallback)} |`;
   });
@@ -290,11 +310,13 @@ export const renderMcpReference = (
   helloNote: string,
   schemaVersion: string
 ): string => {
-  const grouped = new Map<string, McpTool[]>(
-    referenceGroups.map(([label]): readonly [string, McpTool[]] => [label, []])
-  );
-
-  grouped.set("Other", []);
+  const grouped = new Map<string, McpTool[]>([
+    ...referenceGroups.map(([label]): readonly [string, McpTool[]] => [
+      label,
+      [],
+    ]),
+    ["Other", []],
+  ]);
 
   const sorted = [...tools].toSorted((left, right) =>
     left.name.localeCompare(right.name, "en")
@@ -521,7 +543,7 @@ const decodeAgentClaims = Schema.decodeUnknownOption(
 );
 
 export const agentIdOf = (token: string): string => {
-  const part = token.split(".")[1];
+  const [, part] = token.split(".");
 
   if (part === undefined) {
     return "";
@@ -882,7 +904,7 @@ export const docsRefsMachine = setupEffect({
           pages: context.generated ?? { cli: "", mcp: "" },
         }),
         onDone: ({ context, event }) => {
-          const changed = event.output.changed;
+          const { changed } = event.output;
 
           if (changed.length === 0) {
             return {

@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import path from "node:path";
 
 import {
   catalogPaths,
@@ -17,7 +17,7 @@ import {
   walkHelp,
 } from "../packages/core/src/docs-refs-machine.ts";
 
-const OUT = join(
+const OUT = path.join(
   import.meta.dirname,
   "..",
   "apps",
@@ -28,7 +28,11 @@ const OUT = join(
   "commands.mdx"
 );
 
-const LOGIN_NOTE = join(import.meta.dirname, "reference-notes", "login.md");
+const LOGIN_NOTE = path.join(
+  import.meta.dirname,
+  "reference-notes",
+  "login.md"
+);
 
 const main = (): void => {
   let temp: string | undefined;
@@ -37,7 +41,7 @@ const main = (): void => {
     let bin = process.env.HYPERTASK_CLI_BIN;
 
     if (bin === undefined || bin.length === 0) {
-      temp = mkdtempSync(join(tmpdir(), "docs-cli-"));
+      temp = mkdtempSync(path.join(tmpdir(), "docs-cli-"));
       execFileSync(
         "gh",
         [
@@ -52,11 +56,11 @@ const main = (): void => {
         ],
         { stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 }
       );
-      bin = join(temp, "hypertask-linux-x86_64");
+      bin = path.join(temp, "hypertask-linux-x86_64");
       chmodSync(bin, 0o700);
     }
 
-    const home = temp ?? mkdtempSync(join(tmpdir(), "docs-cli-"));
+    const home = temp ?? mkdtempSync(path.join(tmpdir(), "docs-cli-"));
     temp = home;
 
     const env = {
@@ -67,8 +71,8 @@ const main = (): void => {
     };
 
     const run = (args: readonly string[]): string =>
-      execFileSync(resolve(bin), args, {
-        encoding: "utf8",
+      execFileSync(path.resolve(bin), args, {
+        encoding: "utf-8",
         env,
         maxBuffer: 8 * 1024 * 1024,
         timeout: 15_000,
@@ -83,7 +87,7 @@ const main = (): void => {
     }
 
     const entries = walkHelp((helpPath) => run([...helpPath, "--help"]), paths);
-    const loginNote = readFileSync(LOGIN_NOTE, "utf8");
+    const loginNote = readFileSync(LOGIN_NOTE, "utf-8");
 
     writeFileSync(OUT, renderCliReference(entries, version, loginNote));
     process.stdout.write(
