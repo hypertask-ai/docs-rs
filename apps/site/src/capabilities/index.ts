@@ -24,10 +24,15 @@ import { search } from "./search.js";
 export { read } from "./read.js";
 
 export {
+  deletePage,
   docsMcpReadCapabilities,
+  docsMcpWriteCapabilities,
   listPages,
   readPage,
   readSidebarConfig,
+  triggerDeploy,
+  updateSidebarConfig,
+  writePage,
 } from "./docs-mcp.js";
 
 export {

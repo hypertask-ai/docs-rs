@@ -25,9 +25,14 @@ export {
   DocsMcpReadError,
   DocsMcpTextPartSchema,
   DocsMcpToolResultSchema,
+  DocsMcpWriteError,
+  deletePageContract,
   listPagesContract,
   readPageContract,
   readSidebarConfigContract,
+  triggerDeployContract,
+  updateSidebarConfigContract,
+  writePageContract,
 } from "./docs-mcp-contracts.js";
 
 export type {
